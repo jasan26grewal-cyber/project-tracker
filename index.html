@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1c1b19;--mut:#6f6c64;--line:#e4e1d8;--acc:#2f5d8a;--acc2:#c9772b;--ok:#3d8a5a;--bad:#b3402f;--chip:#efece3}
+@media (prefers-color-scheme:dark){:root{--bg:#161614;--card:#201f1c;--ink:#efede6;--mut:#a29f95;--line:#34322d;--acc:#6aa3d6;--acc2:#e0993f;--ok:#62b585;--bad:#e0705d;--chip:#2b2925}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0;flex:1;cursor:pointer}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 13px;border-radius:8px}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+button.del{color:var(--bad)}
+button.sm{padding:3px 9px;font-size:13px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;width:100%}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:14px;margin:0 0 10px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.tile .v{font-size:26px;font-weight:650}
+.tile .l{font-size:12px;color:var(--mut)}
+.chip{display:inline-block;padding:2px 9px;border-radius:99px;background:var(--chip);font-size:12px}
+.chip.simple{color:var(--ok)}.chip.normal{color:var(--acc)}.chip.complex{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;color:var(--mut);font-weight:600}
+tr.click{cursor:pointer}tr.click:hover{background:var(--chip)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.row>div{flex:1;min-width:110px}
+.stars{color:var(--acc2);letter-spacing:2px;font-size:20px;cursor:pointer;user-select:none}
+.stars.ro{cursor:default;font-size:15px}
+.pipe{display:flex;gap:6px;flex-wrap:wrap}
+.step{flex:1;min-width:120px;border:1px solid var(--line);border-radius:10px;padding:9px;background:var(--bg);position:relative}
+.step b{display:block;font-size:13px}
+.step small{color:var(--mut)}
+.step.done{border-color:var(--ok)}
+.step.now{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.step.clickable{cursor:pointer}
+.mut{color:var(--mut)}
+.chartbox{position:relative;height:230px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:min(520px,94vw);padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+#login{max-width:340px;margin:12vh auto;padding:0 16px}
+.err{color:var(--bad);font-size:13px;min-height:18px}
+.empty{padding:30px;text-align:center;color:var(--mut)}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.top h2{margin:0;font-size:20px;flex:1}
+</style>
+</head>
+<body>
+
+<div id="login" hidden>
+  <div class="card">
+    <h2 style="font-size:18px;text-transform:none;color:var(--ink)">Project Tracker</h2>
+    <div style="margin-bottom:10px"><label>Email</label><input id="lEmail" type="email" autocomplete="username"></div>
+    <div style="margin-bottom:10px"><label>Password</label><input id="lPass" type="password" autocomplete="current-password"></div>
+    <div class="err" id="lErr"></div>
+    <div class="row"><button class="pri" id="bIn">Sign in</button><button id="bUp">First time? Create account</button></div>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <header><h1 id="home">Project Tracker</h1><button class="pri" id="bNew">+ New project</button><button id="bOut">Sign out</button></header>
+  <main id="main"></main>
+</div>
+
+<dialog id="dlg"><form method="dialog" id="pform"></form></dialog>
+
+<script>
+const SB = supabase.createClient('https://okixvgnmskbyjdlnqszm.supabase.co','sb_publishable_y65GjsJGDkQ-13BEH7h6fQ_OywMAEYm');
+const STAGES=[['received','Received'],['understanding','Understanding'],['sketchup','SketchUp modeling'],['d5render','D5 render'],['sent_client','Sent to client'],['revision','Revisions'],['final','Final render + music']];
+const SN=Object.fromEntries(STAGES);
+const CX={simple:'Simple',normal:'Normal',complex:'Complex'};
+let projects=[],logs=[],view='dash',charts=[];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n1=x=>Math.round(x*10)/10;
+const fd=d=>d?new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
+const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+
+/* ---------- auth ---------- */
+async function boot(){
+  const {data:{session}}=await SB.auth.getSession();
+  session?await enter():showLogin();
+}
+function showLogin(){$('#app').hidden=true;$('#login').hidden=false}
+async function enter(){$('#login').hidden=true;$('#app').hidden=false;await load();render()}
+async function auth(up){
+  $('#lErr').textContent='';
+  const email=$('#lEmail').value.trim(),password=$('#lPass').value;
+  if(!email||!password){$('#lErr').textContent='Enter email and password.';return}
+  const r=up?await SB.auth.signUp({email,password}):await SB.auth.signInWithPassword({email,password});
+  if(r.error){$('#lErr').textContent=r.error.message;return}
+  if(!r.data.session){$('#lErr').textContent='Account created. Check your email to confirm, then sign in.';return}
+  enter();
+}
+$('#bIn').onclick=()=>auth(false);
+$('#bUp').onclick=()=>auth(true);
+$('#lPass').onkeydown=e=>{if(e.key==='Enter')auth(false)};
+$('#bOut').onclick=async()=>{await SB.auth.signOut();showLogin()};
+$('#home').onclick=()=>{view='dash';render()};
+$('#bNew').onclick=()=>projectForm();
+
+/* ---------- data ---------- */
+async function load(){
+  const [p,l]=await Promise.all([
+    SB.from('pm_projects').select('*').order('created_at',{ascending:false}),
+    SB.from('pm_logs').select('*').order('log_date',{ascending:true}).order('created_at',{ascending:true})]);
+  if(p.error||l.error){alert('Could not load data: '+(p.error||l.error).message);return}
+  projects=p.data;logs=l.data;
+}
+function stats(pid,kind){
+  const ls=logs.filter(x=>x.project_id===pid&&x.kind===kind);
+  const byDate={},byStage={},byRound={};let hours=0,scenes=0;
+  ls.forEach(x=>{const h=+x.hours;hours+=h;scenes+=x.scenes;
+    byDate[x.log_date]=(byDate[x.log_date]||0)+h;
+    byStage[x.stage]=(byStage[x.stage]||0)+h;
+    if(x.stage==='revision'){const r=byRound[x.round]=byRound[x.round]||{h:0,dates:new Set(),scenes:0};r.h+=h;r.dates.add(x.log_date);r.scenes+=x.scenes}});
+  const dates=Object.keys(byDate).sort();
+  return{ls,hours,days:dates.length,dates,byDate,byStage,byRound,scenes};
+}
+
+/* ---------- charts ---------- */
+function mk(id,cfg){
+  const el=document.getElementById(id);if(!el)return;
+  const css=getComputedStyle(document.body);
+  const mut=css.getPropertyValue('--mut').trim(),line=css.getPropertyValue('--line').trim();
+  cfg.options=Object.assign({responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{color:mut},grid:{display:false}},y:{beginAtZero:true,ticks:{color:mut},grid:{color:line}}}},cfg.options||{});
+  charts.push(new Chart(el,cfg));
+}
+function killCharts(){charts.forEach(c=>c.destroy());charts=[]}
+const acc=()=>getComputedStyle(document.body).getPropertyValue('--acc').trim();
+const acc2=()=>getComputedStyle(document.body).getPropertyValue('--acc2').trim();
+const bar=(labels,data,color)=>({type:'bar',data:{labels,datasets:[{data,backgroundColor:color,borderRadius:5}]}});
+
+/* ---------- render ---------- */
+function render(){killCharts();view==='dash'?dash():detail(view)}
+function stars(v,ro){let s='';for(let i=1;i<=5;i++)s+=`<span data-s="${i}">${i<=(v||0)?'★':'☆'}</span>`;return `<span class="${ro?'stars ro':'stars'}">${s}</span>`}
+
+function dash(){
+  if(!projects.length){$('#main').innerHTML='<div class="card empty">No projects yet. Click <b>+ New project</b> to add your first one.</div>';return}
+  const S=projects.map(p=>({p,a:stats(p.id,'allotted'),c:stats(p.id,'completed')}));
+  const rated=projects.filter(p=>p.rating);
+  const totH=S.reduce((a,x)=>a+x.c.hours,0),totD=S.reduce((a,x)=>a+x.c.days,0);
+  const avgR=rated.length?n1(rated.reduce((a,p)=>a+p.rating,0)/rated.length):'–';
+  $('#main').innerHTML=`
+  <div class="grid g4" style="margin-bottom:14px">
+    <div class="card tile"><div class="v">${projects.length}</div><div class="l">Projects</div></div>
+    <div class="card tile"><div class="v">${n1(totH)}</div><div class="l">Hours worked (all)</div></div>
+    <div class="card tile"><div class="v">${totD}</div><div class="l">Working days (all)</div></div>
+    <div class="card tile"><div class="v">${avgR}</div><div class="l">Average rating / 5</div></div>
+  </div>
+  <div class="grid g2" style="margin-bottom:14px">
+    <div class="card"><h2>Days taken per project</h2><div class="chartbox"><canvas id="c1"></canvas></div></div>
+    <div class="card"><h2>Hours taken per project</h2><div class="chartbox"><canvas id="c2"></canvas></div></div>
+    <div class="card"><h2>Average hours by complexity</h2><div class="chartbox"><canvas id="c3"></canvas></div></div>
+    <div class="card"><h2>Hours by stage (all projects)</h2><div class="chartbox"><canvas id="c4"></canvas></div></div>
+    <div class="card"><h2>Hours by person</h2><div class="chartbox"><canvas id="c5"></canvas></div></div>
+    <div class="card"><h2>Rating per project</h2><div class="chartbox"><canvas id="c6"></canvas></div></div>
+  </div>
+  <div class="card"><h2>All projects</h2>
+  <div style="overflow-x:auto"><table><tr><th>Project</th><th>Person</th><th>Type</th><th>Stage</th><th>Days</th><th>Hours</th><th>Rating</th></tr>
+  ${S.map(x=>`<tr class="click" data-id="${x.p.id}"><td><b>${esc(x.p.name)}</b><div class="mut" style="font-size:12px">${esc(x.p.client)}</div></td><td>${esc(x.p.person)}</td><td><span class="chip ${x.p.complexity}">${CX[x.p.complexity]}</span></td><td>${SN[x.p.stage]}</td><td>${x.c.days}</td><td>${n1(x.c.hours)}</td><td>${stars(x.p.rating,true)}</td></tr>`).join('')}
+  </table></div></div>`;
+  document.querySelectorAll('tr.click').forEach(r=>r.onclick=()=>{view=r.dataset.id;render();scrollTo(0,0)});
+  const names=S.map(x=>x.p.name.length>14?x.p.name.slice(0,13)+'…':x.p.name);
+  mk('c1',bar(names,S.map(x=>x.c.days),acc()));
+  mk('c2',bar(names,S.map(x=>n1(x.c.hours)),acc2()));
+  const cx=['simple','normal','complex'].map(k=>{const xs=S.filter(x=>x.p.complexity===k&&x.c.hours>0);return xs.length?n1(xs.reduce((a,x)=>a+x.c.hours,0)/xs.length):0});
+  mk('c3',bar(['Simple','Normal','Complex'],cx,acc()));
+  const st={};S.forEach(x=>Object.entries(x.c.byStage).forEach(([k,v])=>st[k]=(st[k]||0)+v));
+  mk('c4',bar(STAGES.map(s=>s[1]),STAGES.map(s=>n1(st[s[0]]||0)),acc2()));
+  const pp={};S.forEach(x=>{const k=x.p.person||'(none)';pp[k]=(pp[k]||0)+x.c.hours});
+  mk('c5',bar(Object.keys(pp),Object.values(pp).map(n1),acc()));
+  mk('c6',{...bar(names,S.map(x=>x.p.rating||0),acc2()),options:{scales:{y:{min:0,max:5,ticks:{stepSize:1}}}}});
+}
+
+function logSection(p,kind,title,sub){
+  const s=stats(p.id,kind);
+  const labels=s.dates.map((d,i)=>`Day ${i+1}`);
+  const rows=s.ls.map(x=>{const dn=s.dates.indexOf(x.log_date)+1;
+    return `<tr><td>Day ${dn}<div class="mut" style="font-size:11px">${fd(x.log_date)}</div></td><td>${n1(+x.hours)}h</td><td>${SN[x.stage]}${x.stage==='revision'?' #'+x.round:''}${x.scenes?`<div class="mut" style="font-size:11px">${x.scenes} scene(s)</div>`:''}</td><td class="mut">${esc(x.note)}</td><td><button class="sm del" data-del="${x.id}">✕</button></td></tr>`}).join('');
+  return `<div class="card"><h2>${title}</h2><div class="mut" style="font-size:13px;margin:-6px 0 10px">${sub}</div>
+  <div class="row" style="margin-bottom:10px"><div><span style="font-size:24px;font-weight:650">${s.days}</span> <span class="mut">days</span></div><div><span style="font-size:24px;font-weight:650">${n1(s.hours)}</span> <span class="mut">hours</span></div></div>
+  ${s.days?`<div class="chartbox" style="height:190px"><canvas id="t_${kind}"></canvas></div>`:''}
+  <form class="lf" data-kind="${kind}" style="margin-top:12px"><div class="row">
+    <div><label>Date</label><input type="date" name="d" value="${today()}" required></div>
+    <div><label>Hours</label><input type="number" name="h" min="0" max="24" step="0.25" required></div>
+    <div><label>Stage</label><select name="s">${STAGES.map(([k,v])=>`<option value="${k}" ${k===p.stage?'selected':''}>${v}</option>`).join('')}</select></div>
+  </div><div class="row" style="margin-top:8px">
+    <div><label>Revision round #</label><input type="number" name="r" min="0" value="0"></div>
+    <div><label>Scenes taken</label><input type="number" name="sc" min="0" value="0"></div>
+    <div style="flex:2"><label>Note</label><input name="n"></div>
+    <div style="flex:0 0 auto"><button class="pri">Add</button></div></div></form>
+  ${rows?`<div style="overflow-x:auto;margin-top:10px"><table><tr><th>Day</th><th>Hours</th><th>Stage</th><th>Note</th><th></th></tr>${rows}</table></div>`:''}
+  </div>`;
+}
+
+function detail(id){
+  const p=projects.find(x=>x.id===id);if(!p){view='dash';return dash()}
+  const A=stats(id,'allotted'),C=stats(id,'completed');
+  const order=STAGES.map(s=>s[0]);
+  const pipe=STAGES.map(([k,v])=>{
+    const cls=(C.byStage[k]?'done ':'')+(p.stage===k?'now ':'');
+    return `<div class="step clickable ${cls}" data-stage="${k}"><b>${v}</b><small>${C.byStage[k]?n1(C.byStage[k])+'h done':'no time yet'}${A.byStage[k]?' · '+n1(A.byStage[k])+'h allotted':''}</small></div>`}).join('');
+  const rounds=Object.keys(C.byRound).sort((a,b)=>a-b);
+  const diff=A.hours?`${n1(C.hours-A.hours)>0?'+':''}${n1(C.hours-A.hours)}h vs allotted`:'';
+  $('#main').innerHTML=`
+  <div class="top"><button id="back">← All projects</button><h2>${esc(p.name)}</h2><button id="edit">Edit details</button><button class="del" id="rm">Delete</button></div>
+  <div class="card" style="margin-bottom:14px"><div class="row">
+    <div><div class="mut" style="font-size:12px">Person</div>${esc(p.person)||'–'}</div>
+    <div><div class="mut" style="font-size:12px">Complexity</div><span class="chip ${p.complexity}">${CX[p.complexity]}</span></div>
+    <div><div class="mut" style="font-size:12px">Client</div>${esc(p.client)||'–'}</div>
+    <div><div class="mut" style="font-size:12px">Received</div>${p.received_on?fd(p.received_on):'–'}</div>
+    <div><div class="mut" style="font-size:12px">Deadline</div>${p.deadline?fd(p.deadline):'–'}</div>
+    <div><div class="mut" style="font-size:12px">Output rating</div><span id="rate">${stars(p.rating)}</span></div>
+  </div>${p.notes?`<div class="mut" style="margin-top:10px;white-space:pre-wrap">${esc(p.notes)}</div>`:''}</div>
+  <div class="grid g4" style="margin-bottom:14px">
+    <div class="card tile"><div class="v">${C.days}</div><div class="l">Days taken (completed work)</div></div>
+    <div class="card tile"><div class="v">${n1(C.hours)}</div><div class="l">Hours taken ${diff?'· '+diff:''}</div></div>
+    <div class="card tile"><div class="v">${rounds.length}</div><div class="l">Revision rounds</div></div>
+    <div class="card tile"><div class="v">${C.scenes}</div><div class="l">Scenes taken (walkthrough/360)</div></div>
+  </div>
+  <div class="card" style="margin-bottom:14px"><h2>Process — click a stage to set where the project is now</h2><div class="pipe">${pipe}</div></div>
+  <div class="grid g2" style="margin-bottom:14px">
+    ${logSection(p,'allotted','Timeline 1 — Time allotted','Hours planned for this project, day by day')}
+    ${logSection(p,'completed','Timeline 2 — Work completed','Hours you actually worked, day by day')}
+  </div>
+  <div class="grid g2">
+    <div class="card"><h2>Hours by stage</h2><div class="chartbox"><canvas id="sb"></canvas></div></div>
+    <div class="card"><h2>Revision rounds</h2>${rounds.length?`<table><tr><th>Round</th><th>Days</th><th>Hours</th><th>Scenes</th></tr>${rounds.map(r=>{const x=C.byRound[r];return `<tr><td>#${r}</td><td>${x.dates.size}</td><td>${n1(x.h)}</td><td>${x.scenes}</td></tr>`}).join('')}</table>`:'<div class="empty">No revision time logged yet.<br>Add a log with stage “Revisions” and a round number.</div>'}</div>
+  </div>`;
+  $('#back').onclick=()=>{view='dash';render()};
+  $('#edit').onclick=()=>projectForm(p);
+  $('#rm').onclick=async()=>{if(!confirm('Delete this project and all its logs?'))return;
+    const r=await SB.from('pm_projects').delete().eq('id',id);if(r.error)return alert(r.error.message);view='dash';await load();render()};
+  document.querySelectorAll('#rate [data-s]').forEach(s=>s.onclick=async()=>{
+    const v=+s.dataset.s,nv=p.rating===v?null:v;
+    const r=await SB.from('pm_projects').update({rating:nv}).eq('id',id);if(r.error)return alert(r.error.message);await load();render()});
+  document.querySelectorAll('.step').forEach(s=>s.onclick=async()=>{
+    const r=await SB.from('pm_projects').update({stage:s.dataset.stage}).eq('id',id);if(r.error)return alert(r.error.message);await load();render()});
+  document.querySelectorAll('.lf').forEach(f=>f.onsubmit=async e=>{e.preventDefault();
+    const d=new FormData(f);
+    const row={project_id:id,kind:f.dataset.kind,log_date:d.get('d'),hours:+d.get('h'),stage:d.get('s'),round:+d.get('r')||0,scenes:+d.get('sc')||0,note:d.get('n')||''};
+    const r=await SB.from('pm_logs').insert(row);if(r.error)return alert(r.error.message);await load();render()});
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('Delete this entry?'))return;
+    const r=await SB.from('pm_logs').delete().eq('id',b.dataset.del);if(r.error)return alert(r.error.message);await load();render()});
+  [['allotted',A,acc()],['completed',C,acc2()]].forEach(([k,s,col])=>{
+    if(s.days)mk('t_'+k,bar(s.dates.map((d,i)=>'Day '+(i+1)),s.dates.map(d=>n1(s.byDate[d])),col))});
+  mk('sb',{type:'bar',data:{labels:STAGES.map(s=>s[1]),datasets:[
+    {label:'Allotted',data:STAGES.map(s=>n1(A.byStage[s[0]]||0)),backgroundColor:acc(),borderRadius:5},
+    {label:'Completed',data:STAGES.map(s=>n1(C.byStage[s[0]]||0)),backgroundColor:acc2(),borderRadius:5}]},
+    options:{plugins:{legend:{display:true,labels:{color:getComputedStyle(document.body).getPropertyValue('--mut').trim()}}}}});
+}
+
+/* ---------- project form ---------- */
+function projectForm(p){
+  const f=$('#pform');
+  f.innerHTML=`<h2 style="margin:0 0 12px;font-size:18px">${p?'Edit project':'New project'}</h2>
+  <div class="grid" style="gap:10px">
+    <div><label>Project name</label><input name="name" required value="${esc(p?.name)}"></div>
+    <div class="row"><div><label>Person doing it</label><input name="person" value="${esc(p?.person)}"></div>
+      <div><label>Complexity</label><select name="complexity">${Object.entries(CX).map(([k,v])=>`<option value="${k}" ${p?.complexity===k||(!p&&k==='normal')?'selected':''}>${v}</option>`).join('')}</select></div></div>
+    <div><label>Client (optional)</label><input name="client" value="${esc(p?.client)}"></div>
+    <div class="row"><div><label>Received on</label><input type="date" name="received_on" value="${p?.received_on||today()}"></div>
+      <div><label>Deadline (optional)</label><input type="date" name="deadline" value="${p?.deadline||''}"></div></div>
+    <div><label>Notes (optional)</label><textarea name="notes" rows="3">${esc(p?.notes)}</textarea></div>
+    <div class="row" style="justify-content:flex-end"><button type="button" id="pc">Cancel</button><button class="pri" type="submit">Save</button></div>
+  </div>`;
+  $('#dlg').showModal();
+  $('#pc').onclick=()=>$('#dlg').close();
+  f.onsubmit=async e=>{e.preventDefault();
+    const d=new FormData(f);
+    const row={name:d.get('name').trim(),person:d.get('person').trim(),complexity:d.get('complexity'),client:d.get('client').trim(),
+      received_on:d.get('received_on')||null,deadline:d.get('deadline')||null,notes:d.get('notes')};
+    const r=p?await SB.from('pm_projects').update(row).eq('id',p.id):await SB.from('pm_projects').insert(row).select().single();
+    if(r.error)return alert(r.error.message);
+    $('#dlg').close();await load();
+    if(!p&&r.data){view=r.data.id}
+    render();
+  };
+}
+
+boot();
+</script>
+</body>
+</html>
