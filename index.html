@@ -35,39 +35,37 @@ header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;
 header h1{margin:0;font-size:15px;font-weight:600;flex:1}
 main{max-width:760px;margin:0 auto;padding:8px 12px}
 
-/* tab bar */
 nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;gap:6px;padding:7px 10px calc(7px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
 nav button{flex:1;padding:8px 2px;font-size:13px;border-radius:5px;white-space:nowrap}
 nav button.on{background:var(--ink);color:var(--bg)}
 
-/* project cards */
-.card{border:1px solid var(--line);border-radius:8px;padding:7px 10px 4px;margin-bottom:7px}
-.hd{display:flex;gap:6px;align-items:center}
+/* task cards (My Task) */
+.note{font-size:11px;color:var(--mut);margin:0 2px 6px}
+.card{border:1px solid var(--line);border-radius:8px;padding:8px 10px 8px;margin-bottom:8px}
+.hd{display:flex;gap:8px;align-items:flex-start}
 .hd .nm{flex:1;min-width:0}
-.hd h3{margin:0;font-size:14px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sub{font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.stars{white-space:nowrap;font-size:12px;cursor:pointer;user-select:none}
-.stars span{padding:4px 1px}
-.ib{width:24px;height:24px;padding:0;border-radius:5px;font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center;flex:0 0 24px}
-.lines{margin:3px 0 0}
-.rvl{margin:5px 0 0;font-size:11px;color:var(--mut)}
-.ln{display:flex;align-items:center;gap:8px;cursor:pointer}
-.lane{position:relative;flex:1;height:15px;margin-right:5px}
-.trk,.bar,.ov,.pd{position:absolute;top:7px}
-.trk{left:0;height:1px;background:var(--line)}
-.bar{left:0;height:1px;background:var(--lc);min-width:3px}
-.ov{height:2px;top:6.5px;background:var(--bad)}
-.pd{left:0;height:0;border-top:1px dashed var(--mut)}
-.dot{position:absolute;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%}
-.dot.hollow{background:var(--bg)!important;border:1px solid var(--mut)}
+.hd h3{margin:0;font-size:14px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.sub{font-size:11.5px;color:var(--mut)}
+.clk{font-variant-numeric:tabular-nums;font-weight:600;font-size:15px;white-space:nowrap}
+.clk.p{color:var(--mut);font-weight:400;font-size:12px}
+.tl{display:flex;align-items:center;gap:5px;font-size:12px;margin-top:2px}
+.dt{width:8px;height:8px;border-radius:50%;display:inline-block;flex:0 0 8px}
+.dt.hollow{border:1px solid var(--mut)}
+.dy{margin-top:5px}
+.dr{display:flex;align-items:center;gap:8px}
+.dn{width:64px;font-size:11.5px;color:var(--mut);flex:0 0 64px;white-space:nowrap}
+.lane{position:relative;flex:1;height:14px}
+.base{position:absolute;left:0;right:0;top:7px;height:1px;background:var(--line)}
+.tick{position:absolute;top:4px;width:1px;height:7px;background:var(--line)}
+.sg{position:absolute;top:5.5px;height:3px;background:var(--ink);border-radius:2px;min-width:3px}
 .hr{width:34px;text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
-.hr.pl{color:var(--mut)}
+.sit{font-size:11px;color:var(--mut);margin:0 0 0 72px;overflow-wrap:anywhere}
+.btns{display:flex;gap:6px;margin-top:8px}
+.btns button{flex:1;padding:6px}
+.btns .ib{flex:0 0 36px;padding:6px 0}
 .empty{color:var(--mut);padding:6px 0 8px;font-size:12.5px}
-.legend{font-size:11px;color:var(--mut);margin:10px 2px}
-.legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 3px 0 8px}
-.legend i:first-child{margin-left:0}
 
-/* tasks */
+/* pending list */
 .addt{display:flex;gap:6px;margin-bottom:8px}
 .addt input{flex:1}
 .flt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
@@ -75,24 +73,30 @@ nav button.on{background:var(--ink);color:var(--bg)}
 .chips{display:flex;gap:6px;margin-bottom:6px}
 .chips button{flex:1;padding:4px 6px;font-size:13px}
 .chips button.on{background:var(--ink);color:var(--bg)}
-.tk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
-.chk{width:20px;height:20px;flex:0 0 20px;padding:0;border-radius:50%;margin-top:1px;font-size:12px;line-height:1;display:flex;align-items:center;justify-content:center}
+.tk{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.tk .tx{flex:1;min-width:0}
 .tk .tn{overflow-wrap:anywhere}
 .tk .tm{font-size:11.5px;color:var(--mut)}
-.tk.done .tn{text-decoration:line-through;color:var(--mut)}
-.cnt{font-size:12px;color:var(--mut);margin:10px 0 2px}
+.tk.done .tn{color:var(--mut)}
+.tk button{flex:0 0 auto;padding:5px 12px}
+.tk .rt{font-size:12px;color:var(--mut)}
 
 /* settings / analyse */
 h2.sec{font-size:13px;font-weight:600;margin:14px 0 6px}
 .srow{display:flex;gap:6px;margin-bottom:6px}
 .srow input{flex:1}
+.srow select{flex:0 0 100px}
 table.t{width:100%;border-collapse:collapse;font-size:13px}
 table.t th,table.t td{text-align:left;padding:5px 4px;border-bottom:1px solid var(--line)}
 table.t th{font-weight:500;color:var(--mut);font-size:12px}
 table.t td.r,table.t th.r{text-align:right}
+table.t tr.tot td{font-weight:600;border-top:1px solid var(--ink)}
+.over{color:var(--bad)}.under{color:var(--ok)}
 .cbox{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px}
 .cbox h4{margin:0 0 4px;font-size:12px;color:var(--mut);font-weight:500}
 .cbox div{position:relative;height:190px}
+.stars{white-space:nowrap;font-size:13px;cursor:pointer}
+.stars span{padding:4px 1px}
 
 /* sheets */
 dialog{border:1px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);padding:16px 14px 18px;width:min(440px,94vw);max-height:92vh;overflow:auto}
@@ -101,20 +105,16 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
 dialog h2{margin:0 0 10px;font-size:16px;font-weight:600}
 dialog h2 small{font-weight:400;color:var(--mut);font-size:13px}
 .f{margin-bottom:11px}
-.seg{display:flex;gap:6px;flex-wrap:wrap}
-.seg button{flex:1 1 auto;padding:7px 8px}
-.seg button.on{background:var(--ink);color:var(--bg)}
 .stp{display:flex;gap:6px;align-items:center}
 .stp button{width:40px;height:40px;padding:0;font-size:19px;flex:0 0 40px}
 .stp input{text-align:center;font-size:17px;height:40px}
 .qc{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
 .qc button{padding:2px 9px;font-size:12.5px;border-radius:99px;border-color:var(--line)}
 .hint{font-size:12px;color:var(--mut);margin-top:3px;min-height:15px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media (max-width:420px){.two{grid-template-columns:1fr}}
 .row2{display:flex;gap:8px;margin-top:6px}
 .row2 .save{flex:1;background:var(--ink);color:var(--bg);padding:10px}
-details.more>summary{cursor:pointer;color:var(--mut);font-size:13px;margin-bottom:10px}
+.sr{display:flex;gap:5px;align-items:center;margin-bottom:6px}
+.sr input{font-size:14px;padding:6px}
 #login{max-width:320px;margin:16vh auto 0;padding:0 18px}
 .err{color:var(--bad);font-size:13px;min-height:18px;margin-bottom:6px}
 </style>
@@ -130,11 +130,11 @@ details.more>summary{cursor:pointer;color:var(--mut);font-size:13px;margin-botto
 </div>
 
 <div id="app" hidden>
-  <header><h1 id="ttl">Projects</h1><span id="hact"></span></header>
+  <header><h1 id="ttl">My Task</h1></header>
   <main id="main"></main>
   <nav>
-    <button data-tab="projects">Projects</button>
-    <button data-tab="tasks">Tasks</button>
+    <button data-tab="mytask">My Task</button>
+    <button data-tab="pending">Pending</button>
     <button data-tab="analyse">Analyse</button>
     <button data-tab="settings">Settings</button>
   </nav>
@@ -145,20 +145,27 @@ details.more>summary{cursor:pointer;color:var(--mut);font-size:13px;margin-botto
 <script>
 const SB=supabase.createClient('https://okixvgnmskbyjdlnqszm.supabase.co','sb_publishable_y65GjsJGDkQ-13BEH7h6fQ_OywMAEYm',
   {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'project-tracker-auth'}});
-try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}   // ask the phone not to clear saved login
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)SB.auth.getSession()});    // refresh login when app is reopened
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)SB.auth.getSession()});
+
 const CX={simple:'Simple',normal:'Normal',complex:'Complex'};
-let projects=[],days=[],cats=[],people=[],tasks=[],charts=[];
-let tab='projects';try{tab=localStorage.getItem('pt_tab')||'projects'}catch(e){}
-let tf={status:'pending',project:'',category:'',person:''};
+const TABS={mytask:'My Task',pending:'Pending',analyse:'Analyse',settings:'Settings'};
+let projects=[],cats=[],people=[],tasks=[],sittings=[],charts=[];
+let tab='mytask';try{const t=localStorage.getItem('pt_tab2');if(TABS[t])tab=t}catch(e){}
+let tf={status:'pending',project:'',category:'',person:''},anProject='';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const q=x=>Math.round(x*4)/4;                       // round to 15 minutes
 const fmt=x=>String(+(+x).toFixed(2));
 const hm=x=>{const m=Math.round(x*60),h=Math.floor(m/60),r=m%60;return (h?h+'h ':'')+(r?r+'m':(h?'':'0m'))};
-const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
-const has=v=>v!=null;
+const has=v=>v!=null&&v!=='';
 const fail=r=>{if(r.error){alert(r.error.message);return true}return false};
+const T12=d=>d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true});
+const DLAB=d=>d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',','');
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const toLocalInput=d=>`${dkey(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const clock=ms=>{const s=Math.max(0,Math.floor(ms/1000));return `${Math.floor(s/3600)}:${pad(Math.floor(s%3600/60))}:${pad(s%60)}`};
 
 /* ---------- auth ---------- */
 async function boot(){const {data:{session}}=await SB.auth.getSession();session?enter():showLogin()}
@@ -175,105 +182,140 @@ $('#lPass').onkeydown=e=>{if(e.key==='Enter')signin()};
 
 /* ---------- data ---------- */
 async function load(){
-  const [p,d,c,pe,t]=await Promise.all([
+  const [p,c,pe,t,s]=await Promise.all([
     SB.from('pm_projects').select('*').order('created_at',{ascending:true}),
-    SB.from('pm_days').select('*').order('revision',{ascending:true}).order('day_date',{ascending:true}).order('created_at',{ascending:true}),
     SB.from('pm_categories').select('*').order('sort',{ascending:true}).order('created_at',{ascending:true}),
     SB.from('pm_people').select('*').order('created_at',{ascending:true}),
-    SB.from('pm_tasks').select('*').order('created_at',{ascending:true})]);
-  const e=[p,d,c,pe,t].find(x=>x.error);
+    SB.from('pm_tasks').select('*').order('created_at',{ascending:true}),
+    SB.from('pm_sittings').select('*').order('started_at',{ascending:true})]);
+  const e=[p,c,pe,t,s].find(x=>x.error);
   if(e){alert('Could not load data: '+e.error.message);return}
-  projects=p.data;days=d.data;cats=c.data;people=pe.data;tasks=t.data;
+  projects=p.data;cats=c.data;people=pe.data;tasks=t.data;sittings=s.data;
 }
-const pdays=id=>days.filter(x=>x.project_id===id);
-const sum=a=>a.reduce((s,x)=>s+(has(x.actual)?+x.actual:0),0);
 const pName=id=>projects.find(x=>x.id===id)?.name;
 const cName=id=>cats.find(x=>x.id===id)?.name;
 const peName=id=>people.find(x=>x.id===id)?.name;
-function dotColor(d){
-  if(!has(d.allotted))return 'var(--mut)';
-  const a=+d.actual,p=+d.allotted;
-  return a<p?'var(--ok)':a>p?'var(--bad)':'var(--ink)';
+
+/* ---------- time maths: sittings -> days ---------- */
+function calc(t){
+  const ss=sittings.filter(s=>s.task_id===t.id).sort((a,b)=>new Date(a.started_at)-new Date(b.started_at));
+  const groups={};let closedMs=0,runStart=null;
+  const grp=k=>groups[k]||(groups[k]={key:k,ms:0,pieces:[]});
+  ss.forEach(s=>{
+    const st=new Date(s.started_at);
+    if(!s.ended_at){runStart=st;grp(dkey(st)).pieces.push({s:st,e:null,run:true});return}
+    const en=new Date(s.ended_at);closedMs+=en-st;
+    let cur=st;
+    while(cur<en){
+      const mid=new Date(cur.getFullYear(),cur.getMonth(),cur.getDate()+1);
+      const end=en<mid?en:mid;
+      const g=grp(dkey(cur));g.ms+=end-cur;g.pieces.push({s:cur,e:end});
+      cur=end;
+    }
+  });
+  const days=Object.values(groups).sort((a,b)=>a.key<b.key?-1:1).map(g=>{
+    const first=g.pieces[0].s,d0=new Date(first.getFullYear(),first.getMonth(),first.getDate());
+    return {...g,date:d0,hours:q(g.ms/3600000)}});
+  const total=days.reduce((s,d)=>s+d.hours,0);
+  return {days,total,closedMs,runStart};
+}
+function taskState(t){
+  const c=calc(t),al=has(t.allotted)?+t.allotted:null;
+  let dot='';
+  if(al!=null){
+    if(c.total>al)dot='var(--bad)';
+    else if(t.status==='done')dot=c.total<al?'var(--ok)':'var(--ink)';
+  }
+  return {c,al,dot};
 }
 
 /* ---------- tabs ---------- */
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;try{localStorage.setItem('pt_tab',tab)}catch(e){}render();scrollTo(0,0)});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;try{localStorage.setItem('pt_tab2',tab)}catch(e){}render();scrollTo(0,0)});
 function killCharts(){charts.forEach(c=>c.destroy());charts=[]}
 function render(){
   killCharts();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
-  $('#ttl').textContent={projects:'Projects',tasks:'Tasks',analyse:'Analyse',settings:'Settings'}[tab];
-  $('#hact').innerHTML=tab==='projects'?'<button class="sm" id="bnew">+ New project</button>':'';
-  if(tab==='projects'){$('#bnew').onclick=()=>projectSheet();viewProjects()}
-  else if(tab==='tasks')viewTasks();
-  else if(tab==='analyse')viewAnalyse();
-  else viewSettings();
+  $('#ttl').textContent=TABS[tab];
+  ({mytask:viewMy,pending:viewPending,analyse:viewAnalyse,settings:viewSettings})[tab]();
 }
+setInterval(()=>{document.querySelectorAll('[data-clk]').forEach(el=>{
+  el.textContent=clock(+el.dataset.base+(Date.now()-(+el.dataset.run)))})},1000);
 
-/* ---------- projects ---------- */
-function line(d,mx,rev){
-  const act=has(d.actual),al=has(d.allotted);
-  const A=al?+d.allotted:0,H=act?+d.actual:0;
-  const sc=v=>Math.max(0,v/mx*100);
-  let inner='',label='';
-  if(!act){
-    const w=Math.max(2,sc(A));
-    inner=`<div class="pd" style="width:${w}%"></div><i class="dot hollow" style="left:${w}%"></i>`;
-    label=`<span class="hr pl">(${fmt(A)})</span>`;
-  }else{
-    const over=al&&H>A,base=over?A:H;
-    const bw=Math.max(.8,sc(base)),ow=over?sc(H-A):0,end=bw+ow;
-    inner=(al?`<div class="trk" style="width:${sc(A)}%"></div>`:'')+
-      `<div class="bar" style="width:${bw}%"></div>`+
-      (over?`<div class="ov" style="left:${bw}%;width:${ow}%"></div>`:'')+
-      `<i class="dot" style="left:${end}%;background:${dotColor(d)}"></i>`;
-    label=`<span class="hr">${fmt(H)}</span>`;
-  }
-  return `<div class="ln" data-act="editday" data-id="${d.id}" style="--lc:${rev>0?'var(--mut)':'var(--ink)'}"><div class="lane">${inner}</div>${label}</div>`;
-}
-function card(p){
-  const ds=pdays(p.id);
-  const mx=Math.max(4,...ds.map(d=>has(d.actual)?+d.actual:0),...ds.map(d=>has(d.allotted)?+d.allotted:0));
-  const revs=[...new Set(ds.map(d=>d.revision))].sort((a,b)=>a-b);
-  let body=ds.length?'':'<div class="empty">No days yet. Tap + to add one.</div>';
-  revs.forEach(r=>{
-    if(r>0)body+=`<div class="rvl">Revision ${r}</div>`;
-    ds.filter(d=>d.revision===r).forEach(d=>body+=line(d,mx,r));
+/* ---------- My Task ---------- */
+function dayRow(d){
+  const m0=x=>Math.min(1080,Math.max(0,(x-d.date)/60000-360));   // minutes since 6 AM, clamped
+  let segs='',txt=[];
+  d.pieces.forEach(p=>{
+    if(p.run){txt.push(`${T12(p.s)} – running`);return}
+    const a=m0(p.s),b=m0(p.e);
+    segs+=`<div class="sg" style="left:${a/1080*100}%;width:${Math.max(0,(b-a)/1080*100)}%"></div>`;
+    txt.push(`${T12(p.s)} – ${p.e.getTime()===new Date(d.date.getFullYear(),d.date.getMonth(),d.date.getDate()+1).getTime()?'12:00 AM':T12(p.e)}`);
   });
-  const meta=[CX[p.complexity],p.person,p.client].filter(Boolean).map(esc).join(' · ');
-  let st='';for(let n=1;n<=5;n++)st+=`<span data-act="rate" data-id="${p.id}" data-n="${n}">${n<=(p.rating||0)?'★':'☆'}</span>`;
-  return `<section class="card">
-    <div class="hd"><div class="nm"><h3>${esc(p.name)}</h3><div class="sub">${meta}</div></div>
-    <div class="stars">${st}</div>
-    <button class="ib" data-act="addday" data-id="${p.id}" aria-label="Add day">+</button>
-    <button class="ib" data-act="menu" data-id="${p.id}" aria-label="More">⋯</button></div>
-    <div class="lines">${body}</div></section>`;
+  const ticks=[0,33.333,66.667,100].map(x=>`<i class="tick" style="left:${x}%"></i>`).join('');
+  return `<div class="dy"><div class="dr"><span class="dn">${DLAB(d.date)}</span><div class="lane"><div class="base"></div>${ticks}${segs}</div><span class="hr">${fmt(d.hours)}</span></div><div class="sit">${txt.join(' · ')}</div></div>`;
 }
-function viewProjects(){
-  if(!projects.length){$('#main').innerHTML='<div class="empty" style="padding:40px 0;text-align:center;font-size:14px">No projects yet.<br>Tap <b>+ New project</b> to add one.</div>';return}
-  $('#main').innerHTML=[...projects].reverse().map(card).join('')+
-   `<div class="legend"><i style="background:var(--ok)"></i>faster<i style="background:var(--bad)"></i>took longer (red part = extra)<i style="background:var(--ink)"></i>on time<i style="background:var(--mut)"></i>no allotted time<i class="hollow" style="border:1px solid var(--mut)"></i>time taken not added</div>`;
+function taskMeta(t){return [pName(t.project_id),cName(t.category_id),peName(t.person_id)].filter(Boolean).map(esc).join(' · ')}
+function taskCard(t){
+  const {c,al,dot}=taskState(t);
+  const run=t.status==='active';
+  const clk=run?`<span class="clk" data-clk="${t.id}" data-base="${c.closedMs}" data-run="${c.runStart?c.runStart.getTime():Date.now()}">${clock(c.closedMs+(c.runStart?Date.now()-c.runStart.getTime():0))}</span>`:'<span class="clk p">Paused</span>';
+  const tl=`<div class="tl">${dot?`<i class="dt" style="background:${dot}"></i>`:(al!=null?'<i class="dt hollow"></i>':'')}<span>${fmt(c.total)}${al!=null?' / '+fmt(al):''}h${al!=null?' <span class="sub">taken / allotted</span>':''}</span></div>`;
+  return `<section class="card"><div class="hd"><div class="nm"><h3>${esc(t.title)}</h3><div class="sub">${taskMeta(t)||'no project yet'}</div>${tl}</div>${clk}</div>
+    ${c.days.map(dayRow).join('')||'<div class="empty">No sittings yet.</div>'}
+    <div class="btns">${run
+      ?`<button data-act="pause" data-id="${t.id}">Pause</button><button class="pri" data-act="finish" data-id="${t.id}">Finish</button>`
+      :`<button class="pri" data-act="resume" data-id="${t.id}">Resume</button><button data-act="finish" data-id="${t.id}">Finish</button>`}
+      <button class="ib" data-act="edittask" data-id="${t.id}" aria-label="Edit">⋯</button></div></section>`;
+}
+function viewMy(){
+  const list=tasks.filter(t=>t.status==='active'||t.status==='paused').sort((a,b)=>(a.status==='active'?0:1)-(b.status==='active'?0:1));
+  $('#main').innerHTML=list.length
+    ?`<div class="note">Each line runs 6 AM → midnight. Dark parts are your sittings.</div>`+list.map(taskCard).join('')
+    :'<div class="empty" style="padding:40px 0;text-align:center;font-size:14px">Nothing in progress.<br>Go to <b>Pending</b> and press <b>Start</b> on a task.</div>';
 }
 
-/* ---------- tasks ---------- */
-function viewTasks(){
-  const opt=(arr,sel,all,none)=>`<option value="">${all}</option>${none?`<option value="__none" ${sel==='__none'?'selected':''}>${none}</option>`:''}`+arr.map(x=>`<option value="${x.id}" ${sel===x.id?'selected':''}>${esc(x.name)}</option>`).join('');
+/* ---------- timer actions ---------- */
+const nowIso=()=>new Date().toISOString();
+async function endRunning(taskId,newStatus){
+  const run=sittings.find(s=>s.task_id===taskId&&!s.ended_at);
+  if(run&&fail(await SB.from('pm_sittings').update({ended_at:nowIso()}).eq('id',run.id)))return false;
+  if(newStatus&&fail(await SB.from('pm_tasks').update({status:newStatus}).eq('id',taskId)))return false;
+  return true;
+}
+async function startTask(id,allotted){
+  for(const s of sittings.filter(s=>!s.ended_at&&s.task_id!==id))if(!await endRunning(s.task_id,'paused'))return;
+  const upd={status:'active',done:false,finished_at:null};
+  if(allotted!==undefined)upd.allotted=allotted;
+  if(fail(await SB.from('pm_tasks').update(upd).eq('id',id)))return;
+  if(!sittings.some(s=>s.task_id===id&&!s.ended_at)&&fail(await SB.from('pm_sittings').insert({task_id:id,started_at:nowIso()})))return;
+  tab='mytask';try{localStorage.setItem('pt_tab2',tab)}catch(e){}
+  await load();render();scrollTo(0,0);
+}
+async function pauseTask(id){if(await endRunning(id,'paused')){await load();render()}}
+async function finishTask(id){
+  if(!await endRunning(id,null))return;
+  if(fail(await SB.from('pm_tasks').update({status:'done',done:true,finished_at:nowIso()}).eq('id',id)))return;
+  await load();render();
+}
+
+/* ---------- Pending ---------- */
+function viewPending(){
+  const opt=(arr,sel,all,none)=>`<option value="">${all}</option><option value="__none" ${sel==='__none'?'selected':''}>${none}</option>`+arr.map(x=>`<option value="${x.id}" ${sel===x.id?'selected':''}>${esc(x.name)}</option>`).join('');
   let list=tasks.filter(t=>{
-    if(tf.status==='pending'&&t.done)return false;
-    if(tf.status==='done'&&!t.done)return false;
+    if(tf.status==='pending'?t.status!=='pending':t.status!=='done')return false;
     if(tf.project&&(tf.project==='__none'?t.project_id:t.project_id!==tf.project))return false;
     if(tf.category&&(tf.category==='__none'?t.category_id:t.category_id!==tf.category))return false;
     if(tf.person&&(tf.person==='__none'?t.person_id:t.person_id!==tf.person))return false;
     return true});
-  list=[...list.filter(t=>!t.done),...list.filter(t=>t.done)];
+  if(tf.status==='done')list=list.reverse();
   const rows=list.map(t=>{
-    const m=[pName(t.project_id),cName(t.category_id),peName(t.person_id)].filter(Boolean).map(esc);
-    return `<div class="tk ${t.done?'done':''}" data-act="edittask" data-id="${t.id}">
-      <button class="chk" data-act="tick" data-id="${t.id}" aria-label="Done">${t.done?'✓':''}</button>
-      <div><div class="tn">${esc(t.title)}</div><div class="tm">${m.length?m.join(' · '):'not sorted yet'}</div></div></div>`}).join('');
+    const m=taskMeta(t);
+    return `<div class="tk ${t.status==='done'?'done':''}" data-act="edittask" data-id="${t.id}">
+      <div class="tx"><div class="tn">${esc(t.title)}</div><div class="tm">${m||'not sorted yet'}</div></div>
+      ${t.status==='done'?`<span class="rt">${fmt(calc(t).total)}h</span>`:`<button class="pri" data-act="startask" data-id="${t.id}">Start</button>`}</div>`}).join('');
   $('#main').innerHTML=`
   <form class="addt" id="addt"><input id="tnew" placeholder="Add a task…" autocomplete="off"><button class="pri">Add</button></form>
-  <div class="chips">${[['pending','Pending'],['done','Done'],['all','All']].map(([k,v])=>`<button data-st="${k}" class="${tf.status===k?'on':''}">${v}</button>`).join('')}</div>
+  <div class="chips">${[['pending','Pending'],['done','Done']].map(([k,v])=>`<button data-st="${k}" class="${tf.status===k?'on':''}">${v}</button>`).join('')}</div>
   <div class="flt">
     <select id="fp">${opt(projects,tf.project,'All projects','No project')}</select>
     <select id="fc">${opt(cats,tf.category,'All categories','No category')}</select>
@@ -294,142 +336,13 @@ function viewTasks(){
   $('#fe').onchange=e=>{tf.person=e.target.value;render()};
 }
 
-function taskSheet(t){
-  const sel=(arr,cur)=>arr.map(x=>`<option value="${x.id}" ${cur===x.id?'selected':''}>${esc(x.name)}</option>`).join('');
-  const s=openSheet(`<h2>Task</h2><form id="tf">
-    <div class="f"><label>Task</label><input id="tt" required value="${esc(t.title)}"></div>
-    <div class="f"><label>Project</label><select id="tp"><option value="">— none —</option>${sel(projects,t.project_id)}</select></div>
-    <div class="f"><label>Category</label><select id="tc"><option value="">— none —</option>${sel(cats,t.category_id)}</select></div>
-    <div class="f"><label>Assigned to</label><select id="te"><option value="">— nobody —</option>${sel(people,t.person_id)}</select>
-      <input id="tnp" placeholder="or type a new name" style="margin-top:6px"></div>
-    <div class="row2"><button type="button" id="tx" class="dg">Delete</button><button class="save">Save</button></div>
-  </form>`);
-  s.querySelector('#tx').onclick=async()=>{if(!confirm('Delete this task?'))return;
-    if(fail(await SB.from('pm_tasks').delete().eq('id',t.id)))return;closeSheet();await load();render()};
-  s.querySelector('#tf').onsubmit=async e=>{e.preventDefault();
-    let pid=s.querySelector('#te').value||null;
-    const nn=s.querySelector('#tnp').value.trim();
-    if(nn){const ex=people.find(x=>x.name.toLowerCase()===nn.toLowerCase());
-      if(ex)pid=ex.id;else{const r=await SB.from('pm_people').insert({name:nn}).select().single();if(fail(r))return;pid=r.data.id}}
-    const row={title:s.querySelector('#tt').value.trim(),project_id:s.querySelector('#tp').value||null,category_id:s.querySelector('#tc').value||null,person_id:pid};
-    if(!row.title)return;
-    if(fail(await SB.from('pm_tasks').update(row).eq('id',t.id)))return;
-    closeSheet();await load();render()};
-}
-
-/* ---------- analyse ---------- */
-function viewAnalyse(){
-  const tH=sum(days),rated=projects.filter(p=>p.rating);
-  const avg=rated.length?(rated.reduce((s,p)=>s+p.rating,0)/rated.length).toFixed(1):'–';
-  const rows=[...projects].reverse().map(p=>{const ds=pdays(p.id);return `<tr><td>${esc(p.name)}</td><td class="r">${ds.length}</td><td class="r">${fmt(sum(ds))}</td><td class="r">${p.rating||'–'}</td></tr>`}).join('');
-  $('#main').innerHTML=`
-  <table class="t"><tr><th>Overall</th><th class="r"></th></tr>
-    <tr><td>Projects</td><td class="r">${projects.length}</td></tr>
-    <tr><td>Total days</td><td class="r">${days.length}</td></tr>
-    <tr><td>Total hours</td><td class="r">${fmt(tH)}</td></tr>
-    <tr><td>Average rating</td><td class="r">${avg}</td></tr>
-    <tr><td>Tasks pending / done</td><td class="r">${tasks.filter(t=>!t.done).length} / ${tasks.filter(t=>t.done).length}</td></tr></table>
-  <h2 class="sec">Per project</h2>
-  <table class="t"><tr><th>Project</th><th class="r">Days</th><th class="r">Hours</th><th class="r">★</th></tr>${rows||'<tr><td colspan="4" class="empty">No projects yet.</td></tr>'}</table>
-  <h2 class="sec">Graphs</h2>
-  <div class="cbox"><h4>Hours per project</h4><div><canvas id="g1"></canvas></div></div>
-  <div class="cbox"><h4>Average hours by complexity</h4><div><canvas id="g2"></canvas></div></div>
-  <div class="cbox"><h4>Hours by person (projects)</h4><div><canvas id="g3"></canvas></div></div>
-  <div class="cbox"><h4>Rating per project</h4><div><canvas id="g4"></canvas></div></div>
-  <div class="cbox"><h4>Tasks per category</h4><div><canvas id="g5"></canvas></div></div>
-  <div class="cbox"><h4>Tasks per person</h4><div><canvas id="g6"></canvas></div></div>`;
-  const css=getComputedStyle(document.body),ink=css.getPropertyValue('--ink').trim(),mut=css.getPropertyValue('--mut').trim(),ln=css.getPropertyValue('--line').trim();
-  const names=projects.map(p=>p.name.length>12?p.name.slice(0,11)+'…':p.name);
-  const base=(stacked)=>({responsive:true,maintainAspectRatio:false,plugins:{legend:{display:!!stacked,labels:{color:mut,boxWidth:10}}},
-    scales:{x:{stacked:!!stacked,ticks:{color:mut},grid:{display:false}},y:{stacked:!!stacked,beginAtZero:true,ticks:{color:mut,precision:0},grid:{color:ln}}}});
-  const mk=(id,labels,sets,stacked,opt)=>{const el=document.getElementById(id);if(!el)return;
-    const o=base(stacked);if(opt)Object.assign(o.scales.y,opt);
-    charts.push(new Chart(el,{type:'bar',data:{labels,datasets:sets.map(s=>({borderRadius:2,borderWidth:0,...s}))},options:o}))};
-  mk('g1',names,[{data:projects.map(p=>+sum(pdays(p.id)).toFixed(2)),backgroundColor:ink}]);
-  const cxv=['simple','normal','complex'].map(k=>{const ps=projects.filter(p=>p.complexity===k&&pdays(p.id).length);return ps.length?+(ps.reduce((s,p)=>s+sum(pdays(p.id)),0)/ps.length).toFixed(2):0});
-  mk('g2',['Simple','Normal','Complex'],[{data:cxv,backgroundColor:ink}]);
-  const pp={};projects.forEach(p=>{const k=p.person||'(none)';pp[k]=(pp[k]||0)+sum(pdays(p.id))});
-  mk('g3',Object.keys(pp),[{data:Object.values(pp).map(v=>+v.toFixed(2)),backgroundColor:ink}]);
-  mk('g4',names,[{data:projects.map(p=>p.rating||0),backgroundColor:ink}],false,{min:0,max:5,ticks:{stepSize:1,color:mut}});
-  const cl=[...cats.map(c=>[c.name,c.id]),['(none)',null]];
-  const cnt=(arr,key,id,done)=>arr.filter(t=>t[key]===id&&t.done===done).length;
-  mk('g5',cl.map(x=>x[0]),[{label:'Pending',data:cl.map(x=>cnt(tasks,'category_id',x[1],false)),backgroundColor:ink},{label:'Done',data:cl.map(x=>cnt(tasks,'category_id',x[1],true)),backgroundColor:ln}],true);
-  const pl=[...people.map(c=>[c.name,c.id]),['(nobody)',null]];
-  mk('g6',pl.map(x=>x[0]),[{label:'Pending',data:pl.map(x=>cnt(tasks,'person_id',x[1],false)),backgroundColor:ink},{label:'Done',data:pl.map(x=>cnt(tasks,'person_id',x[1],true)),backgroundColor:ln}],true);
-}
-
-/* ---------- settings ---------- */
-function viewSettings(){
-  const rows=(arr,k)=>arr.map(x=>`<div class="srow"><input data-ren="${k}" data-id="${x.id}" value="${esc(x.name)}"><button class="dg sm" data-del="${k}" data-id="${x.id}" aria-label="Delete">✕</button></div>`).join('');
-  $('#main').innerHTML=`
-  <h2 class="sec" style="margin-top:4px">Task categories</h2>
-  ${rows(cats,'cat')||'<div class="empty">No categories yet.</div>'}
-  <form class="srow" data-add="cat"><input placeholder="New category" autocomplete="off"><button class="pri">Add</button></form>
-  <h2 class="sec">People</h2>
-  ${rows(people,'person')||'<div class="empty">No people yet.</div>'}
-  <form class="srow" data-add="person"><input placeholder="New person" autocomplete="off"><button class="pri">Add</button></form>
-  <h2 class="sec">Change password</h2>
-  <form id="pwf">
-    <div class="f"><label>New password (at least 6 characters)</label><input id="pw1" type="password" autocomplete="new-password"></div>
-    <div class="f"><label>Type it again</label><input id="pw2" type="password" autocomplete="new-password"></div>
-    <div class="err" id="pwm" style="min-height:18px"></div>
-    <button class="pri">Change password</button>
-  </form>
-  <h2 class="sec">Account</h2>
-  <button id="bOut">Sign out</button>`;
-  $('#pwf').onsubmit=async e=>{e.preventDefault();
-    const m=$('#pwm'),a=$('#pw1').value,b=$('#pw2').value;m.style.color='var(--bad)';
-    if(a.length<6){m.textContent='Password must be at least 6 characters.';return}
-    if(a!==b){m.textContent='The two passwords do not match.';return}
-    const r=await SB.auth.updateUser({password:a});
-    if(r.error){m.textContent=r.error.message;return}
-    $('#pw1').value='';$('#pw2').value='';m.style.color='var(--ok)';m.textContent='Password changed.'};
-  $('#bOut').onclick=async()=>{await SB.auth.signOut();showLogin()};
-  document.querySelectorAll('[data-ren]').forEach(i=>i.onchange=async()=>{
-    const v=i.value.trim();if(!v){i.value=(i.dataset.ren==='cat'?cName:peName)(i.dataset.id);return}
-    if(fail(await SB.from(i.dataset.ren==='cat'?'pm_categories':'pm_people').update({name:v}).eq('id',i.dataset.id)))return;
-    await load();render()});
-  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
-    const cat=b.dataset.del==='cat',name=(cat?cName:peName)(b.dataset.id);
-    if(!confirm(`Delete "${name}"? Tasks using it will become ${cat?'uncategorised':'unassigned'}.`))return;
-    if(fail(await SB.from(cat?'pm_categories':'pm_people').delete().eq('id',b.dataset.id)))return;
-    await load();render()});
-  document.querySelectorAll('[data-add]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();
-    const v=f.querySelector('input').value.trim();if(!v)return;
-    const cat=f.dataset.add==='cat';
-    const row=cat?{name:v,sort:cats.length+1}:{name:v};
-    if(fail(await SB.from(cat?'pm_categories':'pm_people').insert(row)))return;
-    await load();render()});
-}
-
-/* ---------- clicks (projects + tasks) ---------- */
-$('#main').addEventListener('click',async e=>{
-  const t=e.target.closest('[data-act]');if(!t)return;
-  const id=t.dataset.id,act=t.dataset.act;
-  if(act==='addday')daySheet({project:id});
-  else if(act==='editday')daySheet({day:days.find(x=>x.id===id)});
-  else if(act==='menu')menuSheet(id);
-  else if(act==='rate'){
-    const p=projects.find(x=>x.id===id),n=+t.dataset.n,nv=p.rating===n?null:n;
-    if(fail(await SB.from('pm_projects').update({rating:nv}).eq('id',id)))return;p.rating=nv;render();
-  }
-  else if(act==='tick'){
-    e.stopPropagation();
-    const k=tasks.find(x=>x.id===id);
-    if(fail(await SB.from('pm_tasks').update({done:!k.done}).eq('id',id)))return;
-    k.done=!k.done;render();
-  }
-  else if(act==='edittask')taskSheet(tasks.find(x=>x.id===id));
-});
-
 /* ---------- sheets ---------- */
 function openSheet(html){const s=$('#sheet');s.innerHTML=html;if(!s.open)s.showModal();return s}
 function closeSheet(){$('#sheet').close()}
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
-
 function stepper(id,val,ph){
   return `<div class="stp"><button type="button" data-step="-0.25" data-t="${id}">−</button>
-  <input id="${id}" type="number" inputmode="decimal" step="any" min="0" max="24" value="${val??''}" placeholder="${ph||''}">
+  <input id="${id}" type="number" inputmode="decimal" step="any" min="0" max="240" value="${val??''}" placeholder="${ph||''}">
   <button type="button" data-step="0.25" data-t="${id}">+</button></div>
   <div class="qc">${[1,2,3,4,5,6,8].map(n=>`<button type="button" data-set="${n}" data-t="${id}">${n}</button>`).join('')}</div>
   <div class="hint" id="${id}_h"></div>`;
@@ -441,92 +354,181 @@ function wireSteppers(root){
     const b=e.target.closest('[data-step],[data-set]');if(!b)return;
     const el=root.querySelector('#'+b.dataset.t);
     if(b.dataset.set)el.value=b.dataset.set;
-    else el.value=Math.min(24,Math.max(0,q((+el.value||0)+ +b.dataset.step)));
+    else el.value=Math.min(240,Math.max(0,q((+el.value||0)+ +b.dataset.step)));
     upd(b.dataset.t);
   });
   root.querySelectorAll('input[type=number]').forEach(el=>{el.addEventListener('input',()=>upd(el.id));upd(el.id)});
 }
 
-function daySheet({project,day,revision}){
-  const p=projects.find(x=>x.id===(day?day.project_id:project));
-  const rev=day?day.revision:(revision??p.rev);
-  const maxRev=Math.max(p.rev,...pdays(p.id).map(d=>d.revision),0);
-  const chip=(r,t)=>`<button type="button" data-rev="${r}" class="${r===rev?'on':''}">${t}</button>`;
-  let chips='';for(let r=0;r<=maxRev;r++)chips+=chip(r,r===0?'Original':'Rev '+r);
-  if(rev>maxRev)chips+=chip(rev,'Rev '+rev);
-  const s=openSheet(`<h2>${day?'Edit day':'Add a day'} <small>· ${esc(p.name)}</small></h2>
-  <form id="df">
-    <div class="f"><label>Date</label><input type="date" id="dd" value="${day?day.day_date:today()}" required></div>
-    <div class="f"><label>Time allotted (hours)</label>${stepper('al',day?.allotted,'optional')}</div>
-    <div class="f"><label>Time taken (hours) — can be added later</label>${stepper('ac',day?.actual,'later')}</div>
-    <div class="f"><label>Belongs to</label><div class="seg" id="rv">${chips}<button type="button" data-newrev="1">＋ New revision</button></div></div>
-    <div class="row2">${day?'<button type="button" id="dx" class="dg">Delete</button>':'<button type="button" id="cx">Cancel</button>'}<button class="save">Save</button></div>
-  </form>`);
-  s.dataset.rev=rev;
+function startSheet(t){
+  const s=openSheet(`<h2>Start <small>· ${esc(t.title)}</small></h2>
+  <form id="sf"><div class="f"><label>Time allotted for this task (hours, optional)</label>${stepper('sa',t.allotted,'optional')}</div>
+  <div class="row2"><button type="button" id="sx">Cancel</button><button class="save">Start</button></div></form>`);
   wireSteppers(s);
-  s.querySelector('#rv').onclick=e=>{
-    const nb=e.target.closest('[data-newrev]');
-    if(nb){const n=Math.max(+s.dataset.rev,maxRev)+1;
-      if(!s.querySelector(`[data-rev="${n}"]`))nb.insertAdjacentHTML('beforebegin',`<button type="button" data-rev="${n}">Rev ${n}</button>`);
-      s.querySelectorAll('#rv [data-rev]').forEach(x=>x.classList.toggle('on',+x.dataset.rev===n));s.dataset.rev=n;return}
-    const b=e.target.closest('[data-rev]');if(!b)return;
-    s.querySelectorAll('#rv [data-rev]').forEach(x=>x.classList.remove('on'));b.classList.add('on');s.dataset.rev=b.dataset.rev};
-  const cx=s.querySelector('#cx');if(cx)cx.onclick=closeSheet;
-  const dx=s.querySelector('#dx');if(dx)dx.onclick=async()=>{
-    if(!confirm('Delete this day?'))return;
-    if(fail(await SB.from('pm_days').delete().eq('id',day.id)))return;
-    closeSheet();await load();render()};
-  s.querySelector('#df').onsubmit=async e=>{e.preventDefault();
-    const ac=s.querySelector('#ac').value,al=s.querySelector('#al').value;
-    if(ac===''&&al===''){alert('Enter the time allotted, or the time taken.');return}
-    const row={project_id:p.id,revision:+s.dataset.rev,day_date:s.querySelector('#dd').value,actual:ac===''?null:q(+ac),allotted:al===''?null:q(+al)};
-    const r=day?await SB.from('pm_days').update(row).eq('id',day.id):await SB.from('pm_days').insert(row);
-    if(fail(r))return;
-    if(row.revision>p.rev)await SB.from('pm_projects').update({rev:row.revision}).eq('id',p.id);
-    closeSheet();await load();render()};
+  s.querySelector('#sx').onclick=closeSheet;
+  s.querySelector('#sf').onsubmit=async e=>{e.preventDefault();
+    const v=s.querySelector('#sa').value;closeSheet();
+    await startTask(t.id,v===''?null:q(+v))};
 }
 
-function projectSheet(p){
-  let cx=p?.complexity||'normal';
-  const s=openSheet(`<h2>${p?'Edit project':'New project'}</h2>
-  <form id="pf">
-    <div class="f"><label>Project name</label><input id="pn" required value="${esc(p?.name)}" placeholder="e.g. Villa elevation"></div>
-    <div class="two"><div class="f"><label>Person doing it</label><input id="pp" list="plist" value="${esc(p?.person)}"><datalist id="plist">${people.map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist></div>
-    <div class="f"><label>Client</label><input id="pc" value="${esc(p?.client)}"></div></div>
-    <div class="f"><label>Complexity</label><div class="seg" id="cxs">${Object.entries(CX).map(([k,v])=>`<button type="button" data-cx="${k}" class="${k===cx?'on':''}">${v}</button>`).join('')}</div></div>
-    <details class="more"><summary>More details (optional)</summary>
-      <div class="two"><div class="f"><label>Received on</label><input type="date" id="pr" value="${p?.received_on||today()}"></div>
-      <div class="f"><label>Deadline</label><input type="date" id="pd" value="${p?.deadline||''}"></div></div>
-      <div class="f"><label>Notes</label><textarea id="pt" rows="3">${esc(p?.notes)}</textarea></div></details>
-    <div class="row2"><button type="button" id="pcx">Cancel</button><button class="save">Save</button></div>
+function sitRow(s){
+  const run=s&&!s.ended_at;
+  return `<div class="sr" data-sid="${s?s.id:''}"><input type="datetime-local" class="ss" value="${s?toLocalInput(new Date(s.started_at)):''}">
+  <input type="datetime-local" class="se" value="${s&&s.ended_at?toLocalInput(new Date(s.ended_at)):''}" ${run?'disabled placeholder="running"':''}>
+  <button type="button" class="dg sm" data-delsit aria-label="Remove">✕</button></div>`;
+}
+function taskSheet(t){
+  const sel=(arr,cur)=>arr.map(x=>`<option value="${x.id}" ${cur===x.id?'selected':''}>${esc(x.name)}</option>`).join('');
+  const ss=sittings.filter(s=>s.task_id===t.id).sort((a,b)=>new Date(a.started_at)-new Date(b.started_at));
+  const s=openSheet(`<h2>Task</h2><form id="tf">
+    <div class="f"><label>Task</label><input id="tt" required value="${esc(t.title)}"></div>
+    <div class="f"><label>Project</label><select id="tp"><option value="">— none —</option>${sel(projects,t.project_id)}</select></div>
+    <div class="f"><label>Category</label><select id="tc"><option value="">— none —</option>${sel(cats,t.category_id)}</select></div>
+    <div class="f"><label>Assigned to</label><select id="te"><option value="">— nobody —</option>${sel(people,t.person_id)}</select>
+      <input id="tnp" placeholder="or type a new name" style="margin-top:6px"></div>
+    <div class="f"><label>Time allotted (hours)</label>${stepper('ta',t.allotted,'optional')}</div>
+    <div class="f"><label>Sittings (start → end)</label><div id="sits">${ss.map(sitRow).join('')}</div>
+      <button type="button" id="addsit" class="sm">+ Add a sitting</button></div>
+    <div class="row2"><button type="button" id="tx" class="dg">Delete</button>${t.status==='done'?'<button type="button" id="tre">Reopen</button>':''}<button class="save">Save</button></div>
   </form>`);
-  s.querySelector('#cxs').onclick=e=>{const b=e.target.closest('[data-cx]');if(!b)return;
-    s.querySelectorAll('#cxs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');cx=b.dataset.cx};
-  s.querySelector('#pcx').onclick=closeSheet;
-  s.querySelector('#pf').onsubmit=async e=>{e.preventDefault();
-    const row={name:s.querySelector('#pn').value.trim(),person:s.querySelector('#pp').value.trim(),client:s.querySelector('#pc').value.trim(),complexity:cx,
-      received_on:s.querySelector('#pr').value||null,deadline:s.querySelector('#pd').value||null,notes:s.querySelector('#pt').value};
-    const r=p?await SB.from('pm_projects').update(row).eq('id',p.id):await SB.from('pm_projects').insert(row);
-    if(fail(r))return;
-    closeSheet();await load();render();
-    if(!p)scrollTo(0,0)};
-}
-
-function menuSheet(id){
-  const p=projects.find(x=>x.id===id);
-  const s=openSheet(`<h2>${esc(p.name)}</h2>
-    <div class="row2" style="flex-direction:column"><button id="mr">+ New revision</button><button id="me">Edit details</button><button id="md" class="dg">Delete project</button><button id="mc">Close</button></div>`);
-  s.querySelector('#mr').onclick=async()=>{
-    if(pdays(id).some(d=>d.revision===p.rev)){
-      if(fail(await SB.from('pm_projects').update({rev:p.rev+1}).eq('id',id)))return;p.rev+=1}
-    daySheet({project:id,revision:p.rev})};
-  s.querySelector('#me').onclick=()=>projectSheet(p);
-  s.querySelector('#mc').onclick=closeSheet;
-  s.querySelector('#md').onclick=async()=>{
-    if(!confirm('Delete "'+p.name+'" and all its days? This cannot be undone.'))return;
-    if(fail(await SB.from('pm_projects').delete().eq('id',id)))return;
+  wireSteppers(s);
+  s.querySelector('#addsit').onclick=()=>s.querySelector('#sits').insertAdjacentHTML('beforeend',sitRow(null));
+  s.querySelector('#sits').onclick=e=>{const b=e.target.closest('[data-delsit]');if(!b)return;
+    const row=b.closest('.sr');if(row.dataset.sid&&!confirm('Remove this sitting?'))return;
+    row.dataset.del='1';row.hidden=true};
+  s.querySelector('#tx').onclick=async()=>{if(!confirm('Delete this task and its sittings?'))return;
+    if(fail(await SB.from('pm_tasks').delete().eq('id',t.id)))return;closeSheet();await load();render()};
+  const re=s.querySelector('#tre');if(re)re.onclick=async()=>{
+    if(fail(await SB.from('pm_tasks').update({status:'paused',done:false,finished_at:null}).eq('id',t.id)))return;
+    closeSheet();await load();render()};
+  s.querySelector('#tf').onsubmit=async e=>{e.preventDefault();
+    const rows=[...s.querySelectorAll('.sr')],ops=[];
+    for(const r of rows){
+      const sid=r.dataset.sid,a=r.querySelector('.ss').value,b=r.querySelector('.se').value,del=r.dataset.del==='1';
+      if(del){if(sid)ops.push(SB.from('pm_sittings').delete().eq('id',sid));continue}
+      if(!a&&!b&&!sid)continue;
+      const orig=sid?sittings.find(x=>x.id===sid):null,running=orig&&!orig.ended_at;
+      if(!a||(!b&&!running)){alert('Each sitting needs a start and an end time.');return}
+      const st=new Date(a),en=b?new Date(b):null;
+      if(en&&en<=st){alert('A sitting must end after it starts.');return}
+      const row={started_at:st.toISOString(),ended_at:en?en.toISOString():null};
+      if(sid){if(running)delete row.ended_at;ops.push(SB.from('pm_sittings').update(row).eq('id',sid))}
+      else ops.push(SB.from('pm_sittings').insert({task_id:t.id,...row}));
+    }
+    let pid=s.querySelector('#te').value||null;
+    const nn=s.querySelector('#tnp').value.trim();
+    if(nn){const ex=people.find(x=>x.name.toLowerCase()===nn.toLowerCase());
+      if(ex)pid=ex.id;else{const r=await SB.from('pm_people').insert({name:nn}).select().single();if(fail(r))return;pid=r.data.id}}
+    const al=s.querySelector('#ta').value;
+    const row={title:s.querySelector('#tt').value.trim(),project_id:s.querySelector('#tp').value||null,category_id:s.querySelector('#tc').value||null,person_id:pid,allotted:al===''?null:q(+al)};
+    if(!row.title)return;
+    for(const o of ops)if(fail(await o))return;
+    if(fail(await SB.from('pm_tasks').update(row).eq('id',t.id)))return;
     closeSheet();await load();render()};
 }
+
+/* ---------- Analyse ---------- */
+function viewAnalyse(){
+  const stat=tasks.map(t=>({t,...taskState(t)}));
+  const hrs=st=>st.reduce((s,x)=>s+x.c.total,0);
+  const inP=anProject?(anProject==='__none'?stat.filter(x=>!x.t.project_id):stat.filter(x=>x.t.project_id===anProject)):stat;
+  const catRows=[...cats.map(c=>({id:c.id,name:c.name})),{id:null,name:'No category'}].map(c=>{
+    const ts=inP.filter(x=>(x.t.category_id||null)===c.id);
+    return {name:c.name,n:ts.length,taken:hrs(ts),allot:ts.reduce((s,x)=>s+(x.al||0),0),hasAl:ts.some(x=>x.al!=null)}}).filter(r=>r.n);
+  const totT=catRows.reduce((s,r)=>s+r.taken,0),totA=catRows.reduce((s,r)=>s+r.allot,0);
+  const diff=(t,a,h)=>h?`<span class="${t>a?'over':t<a?'under':''}">${t>a?'+':''}${fmt(t-a)}</span>`:'';
+  const projRows=[...projects].reverse().map(p=>{
+    let st='';for(let n=1;n<=5;n++)st+=`<span data-act="rate" data-id="${p.id}" data-n="${n}">${n<=(p.rating||0)?'★':'☆'}</span>`;
+    const ts=stat.filter(x=>x.t.project_id===p.id);
+    return `<tr><td>${esc(p.name)}</td><td class="r">${ts.length}</td><td class="r">${fmt(hrs(ts))}</td><td class="r"><span class="stars">${st}</span></td></tr>`}).join('');
+  $('#main').innerHTML=`
+  <table class="t"><tr><th>Tasks</th><th class="r"></th></tr>
+    <tr><td>Pending</td><td class="r">${tasks.filter(t=>t.status==='pending').length}</td></tr>
+    <tr><td>In progress</td><td class="r">${tasks.filter(t=>t.status==='active'||t.status==='paused').length}</td></tr>
+    <tr><td>Done</td><td class="r">${tasks.filter(t=>t.status==='done').length}</td></tr>
+    <tr><td>Total hours</td><td class="r">${fmt(hrs(stat))}</td></tr></table>
+  <h2 class="sec">Time by category</h2>
+  <select id="ap" style="margin-bottom:8px"><option value="">All projects</option><option value="__none" ${anProject==='__none'?'selected':''}>No project</option>${projects.map(p=>`<option value="${p.id}" ${anProject===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
+  <table class="t"><tr><th>Category</th><th class="r">Tasks</th><th class="r">Allotted</th><th class="r">Taken</th><th class="r"></th></tr>
+    ${catRows.map(r=>`<tr><td>${esc(r.name)}</td><td class="r">${r.n}</td><td class="r">${r.hasAl?fmt(r.allot):'–'}</td><td class="r">${fmt(r.taken)}</td><td class="r">${diff(r.taken,r.allot,r.hasAl)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">No tasks yet.</td></tr>'}
+    <tr class="tot"><td>Total</td><td class="r">${catRows.reduce((s,r)=>s+r.n,0)}</td><td class="r">${totA?fmt(totA):'–'}</td><td class="r">${fmt(totT)}</td><td></td></tr></table>
+  <h2 class="sec">Projects</h2>
+  <table class="t"><tr><th>Project</th><th class="r">Tasks</th><th class="r">Hours</th><th class="r">Rating</th></tr>${projRows||'<tr><td colspan="4" class="empty">Add projects in Settings.</td></tr>'}</table>
+  <h2 class="sec">Graphs</h2>
+  <div class="cbox"><h4>Hours by category (selected project)</h4><div><canvas id="g1"></canvas></div></div>
+  <div class="cbox"><h4>Hours per project</h4><div><canvas id="g2"></canvas></div></div>
+  <div class="cbox"><h4>Hours by person</h4><div><canvas id="g3"></canvas></div></div>
+  <div class="cbox"><h4>Average hours per task, by project complexity</h4><div><canvas id="g4"></canvas></div></div>`;
+  $('#ap').onchange=e=>{anProject=e.target.value;render()};
+  document.querySelectorAll('[data-act=rate]').forEach(sp=>sp.onclick=async()=>{
+    const p=projects.find(x=>x.id===sp.dataset.id),n=+sp.dataset.n;
+    if(fail(await SB.from('pm_projects').update({rating:p.rating===n?null:n}).eq('id',p.id)))return;
+    await load();render()});
+  const css=getComputedStyle(document.body),ink=css.getPropertyValue('--ink').trim(),mut=css.getPropertyValue('--mut').trim(),ln=css.getPropertyValue('--line').trim();
+  const mk=(id,labels,data)=>{const el=document.getElementById(id);if(!el)return;
+    charts.push(new Chart(el,{type:'bar',data:{labels,datasets:[{data,backgroundColor:ink,borderRadius:2,borderWidth:0}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{ticks:{color:mut},grid:{display:false}},y:{beginAtZero:true,ticks:{color:mut},grid:{color:ln}}}}}))};
+  mk('g1',catRows.map(r=>r.name),catRows.map(r=>+r.taken.toFixed(2)));
+  mk('g2',projects.map(p=>p.name.length>12?p.name.slice(0,11)+'…':p.name),projects.map(p=>+hrs(stat.filter(x=>x.t.project_id===p.id)).toFixed(2)));
+  const pe=[...people.map(p=>[p.name,p.id]),['(nobody)',null]];
+  mk('g3',pe.map(x=>x[0]),pe.map(x=>+hrs(stat.filter(s=>(s.t.person_id||null)===x[1])).toFixed(2)));
+  const cxv=['simple','normal','complex'].map(k=>{const ts=stat.filter(x=>x.t.project_id&&projects.find(p=>p.id===x.t.project_id)?.complexity===k);return ts.length?+(hrs(ts)/ts.length).toFixed(2):0});
+  mk('g4',['Simple','Normal','Complex'],cxv);
+}
+
+/* ---------- Settings ---------- */
+function viewSettings(){
+  const nm=(arr,k)=>arr.map(x=>`<div class="srow"><input data-ren="${k}" data-id="${x.id}" value="${esc(x.name)}">${k==='proj'?`<select data-cx="${x.id}">${Object.entries(CX).map(([a,b])=>`<option value="${a}" ${x.complexity===a?'selected':''}>${b}</option>`).join('')}</select>`:''}<button class="dg sm" data-del="${k}" data-id="${x.id}" aria-label="Delete">✕</button></div>`).join('');
+  const sec=(title,k,arr,ph)=>`<h2 class="sec">${title}</h2>${nm(arr,k)||'<div class="empty">None yet.</div>'}
+    <form class="srow" data-add="${k}"><input placeholder="${ph}" autocomplete="off"><button class="pri">Add</button></form>`;
+  $('#main').innerHTML=`${sec('Projects','proj',projects,'New project').replace('<h2 class="sec">','<h2 class="sec" style="margin-top:4px">')}
+  ${sec('Task categories','cat',cats,'New category')}
+  ${sec('People','person',people,'New person')}
+  <h2 class="sec">Change password</h2>
+  <form id="pwf">
+    <div class="f"><label>New password (at least 6 characters)</label><input id="pw1" type="password" autocomplete="new-password"></div>
+    <div class="f"><label>Type it again</label><input id="pw2" type="password" autocomplete="new-password"></div>
+    <div class="err" id="pwm" style="min-height:18px"></div>
+    <button class="pri">Change password</button>
+  </form>
+  <h2 class="sec">Account</h2>
+  <button id="bOut">Sign out</button>`;
+  const TB={proj:'pm_projects',cat:'pm_categories',person:'pm_people'},LBL={proj:pName,cat:cName,person:peName};
+  $('#pwf').onsubmit=async e=>{e.preventDefault();
+    const m=$('#pwm'),a=$('#pw1').value,b=$('#pw2').value;m.style.color='var(--bad)';
+    if(a.length<6){m.textContent='Password must be at least 6 characters.';return}
+    if(a!==b){m.textContent='The two passwords do not match.';return}
+    const r=await SB.auth.updateUser({password:a});
+    if(r.error){m.textContent=r.error.message;return}
+    $('#pw1').value='';$('#pw2').value='';m.style.color='var(--ok)';m.textContent='Password changed.'};
+  $('#bOut').onclick=async()=>{await SB.auth.signOut();showLogin()};
+  document.querySelectorAll('[data-ren]').forEach(i=>i.onchange=async()=>{
+    const k=i.dataset.ren,v=i.value.trim();if(!v){i.value=LBL[k](i.dataset.id);return}
+    if(fail(await SB.from(TB[k]).update({name:v}).eq('id',i.dataset.id)))return;await load();render()});
+  document.querySelectorAll('[data-cx]').forEach(i=>i.onchange=async()=>{
+    if(fail(await SB.from('pm_projects').update({complexity:i.value}).eq('id',i.dataset.cx)))return;await load();render()});
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
+    const k=b.dataset.del,name=LBL[k](b.dataset.id);
+    if(!confirm(`Delete "${name}"? Tasks using it will lose this label.`))return;
+    if(fail(await SB.from(TB[k]).delete().eq('id',b.dataset.id)))return;await load();render()});
+  document.querySelectorAll('[data-add]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();
+    const v=f.querySelector('input').value.trim();if(!v)return;
+    const k=f.dataset.add;
+    const row=k==='cat'?{name:v,sort:cats.length+1}:k==='proj'?{name:v,complexity:'normal'}:{name:v};
+    if(fail(await SB.from(TB[k]).insert(row)))return;await load();render()});
+}
+
+/* ---------- clicks on lists / cards ---------- */
+$('#main').addEventListener('click',async e=>{
+  const t=e.target.closest('[data-act]');if(!t)return;
+  const id=t.dataset.id,act=t.dataset.act;
+  if(act==='pause')pauseTask(id);
+  else if(act==='finish')finishTask(id);
+  else if(act==='resume')startTask(id);
+  else if(act==='startask'){e.stopPropagation();startSheet(tasks.find(x=>x.id===id))}
+  else if(act==='edittask')taskSheet(tasks.find(x=>x.id===id));
+});
 
 boot();
 </script>
