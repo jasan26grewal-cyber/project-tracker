@@ -3,7 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Projects">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Project Tracker</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -11,17 +19,19 @@
 :root{--bg:#fff;--ink:#111;--mut:#777;--line:#dcdcdc;--soft:#f4f4f4;--ok:#2e9e5b;--bad:#d64545}
 @media (prefers-color-scheme:dark){:root{--bg:#111;--ink:#eee;--mut:#9a9a9a;--line:#333;--soft:#1b1b1b;--ok:#4cc17f;--bad:#f06a6a}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:400;padding-bottom:64px}
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:400;padding-bottom:calc(64px + env(safe-area-inset-bottom));overscroll-behavior-y:none;-webkit-user-select:none;user-select:none}
+input,textarea{-webkit-user-select:text;user-select:text}
 button,select{font:inherit;color:var(--ink);cursor:pointer;border:1px solid var(--ink);background:transparent;padding:6px 12px;border-radius:6px}
 button:active{opacity:.6}
 button.pri{background:var(--ink);color:var(--bg)}
 button.sm{padding:2px 9px;font-size:13px;line-height:1.3}
 button.dg{color:var(--bad);border-color:var(--bad)}
-input,textarea,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%;outline:0}
+input,textarea,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%;outline:0}
 select{padding:7px 8px}
 input:focus,textarea:focus,select:focus{border-color:var(--ink)}
 label{display:block;font-size:12px;color:var(--mut);margin:0 0 4px}
-header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
 header h1{margin:0;font-size:15px;font-weight:600;flex:1}
 main{max-width:760px;margin:0 auto;padding:8px 12px}
 
@@ -133,7 +143,10 @@ details.more>summary{cursor:pointer;color:var(--mut);font-size:13px;margin-botto
 <dialog id="sheet"></dialog>
 
 <script>
-const SB=supabase.createClient('https://okixvgnmskbyjdlnqszm.supabase.co','sb_publishable_y65GjsJGDkQ-13BEH7h6fQ_OywMAEYm');
+const SB=supabase.createClient('https://okixvgnmskbyjdlnqszm.supabase.co','sb_publishable_y65GjsJGDkQ-13BEH7h6fQ_OywMAEYm',
+  {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'project-tracker-auth'}});
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}   // ask the phone not to clear saved login
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)SB.auth.getSession()});    // refresh login when app is reopened
 const CX={simple:'Simple',normal:'Normal',complex:'Complex'};
 let projects=[],days=[],cats=[],people=[],tasks=[],charts=[];
 let tab='projects';try{tab=localStorage.getItem('pt_tab')||'projects'}catch(e){}
@@ -355,8 +368,22 @@ function viewSettings(){
   <h2 class="sec">People</h2>
   ${rows(people,'person')||'<div class="empty">No people yet.</div>'}
   <form class="srow" data-add="person"><input placeholder="New person" autocomplete="off"><button class="pri">Add</button></form>
+  <h2 class="sec">Change password</h2>
+  <form id="pwf">
+    <div class="f"><label>New password (at least 6 characters)</label><input id="pw1" type="password" autocomplete="new-password"></div>
+    <div class="f"><label>Type it again</label><input id="pw2" type="password" autocomplete="new-password"></div>
+    <div class="err" id="pwm" style="min-height:18px"></div>
+    <button class="pri">Change password</button>
+  </form>
   <h2 class="sec">Account</h2>
   <button id="bOut">Sign out</button>`;
+  $('#pwf').onsubmit=async e=>{e.preventDefault();
+    const m=$('#pwm'),a=$('#pw1').value,b=$('#pw2').value;m.style.color='var(--bad)';
+    if(a.length<6){m.textContent='Password must be at least 6 characters.';return}
+    if(a!==b){m.textContent='The two passwords do not match.';return}
+    const r=await SB.auth.updateUser({password:a});
+    if(r.error){m.textContent=r.error.message;return}
+    $('#pw1').value='';$('#pw2').value='';m.style.color='var(--ok)';m.textContent='Password changed.'};
   $('#bOut').onclick=async()=>{await SB.auth.signOut();showLogin()};
   document.querySelectorAll('[data-ren]').forEach(i=>i.onchange=async()=>{
     const v=i.value.trim();if(!v){i.value=(i.dataset.ren==='cat'?cName:peName)(i.dataset.id);return}
