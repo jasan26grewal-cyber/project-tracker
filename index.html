@@ -3,129 +3,149 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#faf7f4">
+<meta name="theme-color" content="#ffffff">
 <title>Project Tracker</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
-:root{
-  --bg:#faf7f4;--card:#ffffff;--ink:#3b3647;--mut:#8b8597;--line:#eee9f0;--soft:#f4f0f7;
-  --ok:#6fcf97;--bad:#f08a8a;--ontime:#8fb8e8;--none:#cfc9d8;--shadow:0 2px 10px rgba(90,70,120,.07);
-}
-@media (prefers-color-scheme:dark){:root{
-  --bg:#17151c;--card:#211e29;--ink:#ece8f3;--mut:#a29cb0;--line:#332f3d;--soft:#2a2634;
-  --ok:#78d6a1;--bad:#f09a9a;--ontime:#8fb8e8;--none:#554f63;--shadow:0 2px 10px rgba(0,0,0,.3);}}
+:root{--bg:#fff;--ink:#111;--mut:#777;--line:#dcdcdc;--soft:#f4f4f4;--ok:#2e9e5b;--bad:#d64545}
+@media (prefers-color-scheme:dark){:root{--bg:#111;--ink:#eee;--mut:#9a9a9a;--line:#333;--soft:#1b1b1b;--ok:#4cc17f;--bad:#f06a6a}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:400;padding-bottom:80px}
-button{font:inherit;font-weight:500;color:inherit;cursor:pointer;border:0;background:var(--soft);padding:9px 14px;border-radius:10px}
-button:active{transform:scale(.97)}
-input,textarea{font:inherit;color:var(--ink);background:var(--soft);border:1.5px solid transparent;border-radius:10px;padding:10px 12px;width:100%;outline:0}
-input:focus,textarea:focus{border-color:#b8a9e8}
-label{display:block;font-size:12px;color:var(--mut);margin:0 0 5px}
-header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:8px 14px;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px)}
-header h1{margin:0;font-size:16px;flex:1;font-weight:600}
-header h1 span{display:inline-block;width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,#b8a9e8,#f6b79b);margin-right:7px}
-header button{padding:5px 10px;font-size:12px;background:transparent;color:var(--mut)}
-main{max-width:760px;margin:0 auto;padding:2px 12px}
-.card{background:var(--card);border-radius:14px;padding:9px 12px 6px;margin-bottom:8px;box-shadow:var(--shadow);border-top:3px solid var(--c)}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:400;padding-bottom:64px}
+button,select{font:inherit;color:var(--ink);cursor:pointer;border:1px solid var(--ink);background:transparent;padding:6px 12px;border-radius:6px}
+button:active{opacity:.6}
+button.pri{background:var(--ink);color:var(--bg)}
+button.sm{padding:2px 9px;font-size:13px;line-height:1.3}
+button.dg{color:var(--bad);border-color:var(--bad)}
+input,textarea,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%;outline:0}
+select{padding:7px 8px}
+input:focus,textarea:focus,select:focus{border-color:var(--ink)}
+label{display:block;font-size:12px;color:var(--mut);margin:0 0 4px}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:15px;font-weight:600;flex:1}
+main{max-width:760px;margin:0 auto;padding:8px 12px}
+
+/* tab bar */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;gap:6px;padding:7px 10px calc(7px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+nav button{flex:1;padding:8px 2px;font-size:13px;border-radius:5px;white-space:nowrap}
+nav button.on{background:var(--ink);color:var(--bg)}
+
+/* project cards */
+.card{border:1px solid var(--line);border-radius:8px;padding:7px 10px 4px;margin-bottom:7px}
 .hd{display:flex;gap:6px;align-items:center}
 .hd .nm{flex:1;min-width:0}
-.hd h3{margin:0;font-size:15px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sub{font-size:11.5px;color:var(--mut);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sub .cx{font-weight:600}
-.cx.simple{color:#4a9a72}.cx.normal{color:#5b87b8}.cx.complex{color:#c76b6b}
-.stars{white-space:nowrap;font-size:13px;color:#f1c36b;cursor:pointer;user-select:none;letter-spacing:0}
-.stars span{padding:3px 1px}
-.ib{width:28px;height:28px;padding:0;border-radius:50%;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;flex:0 0 28px;background:var(--c);color:#3b3647}
-.ib.g{background:var(--soft);color:var(--mut)}
-.lines{margin:5px 0 2px}
-.rvl{display:flex;align-items:center;gap:6px;margin:6px 0 1px;font-size:11px;color:var(--mut)}
-.rvl b{font-weight:600;color:var(--ink)}
-.rvl::before{content:"";width:12px;height:1.5px;background:var(--c2);border-radius:2px}
-.ln{display:flex;align-items:center;gap:8px;padding:3px 0;cursor:pointer;border-radius:6px}
-.ln:active{background:var(--soft)}
-.lane{position:relative;flex:1;height:10px;margin-right:6px}
-.trk,.bar,.ov{position:absolute;top:3px;height:4px}
-.trk{left:0;border-radius:4px;background:var(--line)}
-.bar{left:0;border-radius:4px;background:var(--lc);min-width:4px}
-.ov{border-radius:0 4px 4px 0;background:var(--bad);opacity:.85}
-.bar.hasov{border-radius:4px 0 0 4px}
-.pend{background:color-mix(in srgb,var(--lc) 45%,transparent)}
-.dot{position:absolute;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%}
-.dot.hollow{background:var(--card)!important;border:1.5px solid var(--mut)}
-.hr{width:38px;text-align:right;font-weight:500;font-size:12px;font-variant-numeric:tabular-nums}
-.hr.pl{color:var(--mut);font-weight:400}
-.empty{text-align:center;color:var(--mut);padding:8px 6px;font-size:12.5px}
-.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--mut);margin:10px 2px 4px}
-.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
-details.ins{margin:14px 0 6px}
-details.ins>summary{cursor:pointer;font-weight:600;padding:8px 2px;list-style:none}
-details.ins>summary::before{content:"▸ ";color:var(--mut)}
-details.ins[open]>summary::before{content:"▾ "}
-.cbox{background:var(--card);border-radius:14px;padding:12px;box-shadow:var(--shadow);margin-bottom:10px}
-.cbox h4{margin:0 0 6px;font-size:12px;color:var(--mut);font-weight:500}
+.hd h3{margin:0;font-size:14px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stars{white-space:nowrap;font-size:12px;cursor:pointer;user-select:none}
+.stars span{padding:4px 1px}
+.ib{width:24px;height:24px;padding:0;border-radius:5px;font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center;flex:0 0 24px}
+.lines{margin:3px 0 0}
+.rvl{margin:5px 0 0;font-size:11px;color:var(--mut)}
+.ln{display:flex;align-items:center;gap:8px;cursor:pointer}
+.lane{position:relative;flex:1;height:15px;margin-right:5px}
+.trk,.bar,.ov,.pd{position:absolute;top:7px}
+.trk{left:0;height:1px;background:var(--line)}
+.bar{left:0;height:1px;background:var(--lc);min-width:3px}
+.ov{height:2px;top:6.5px;background:var(--bad)}
+.pd{left:0;height:0;border-top:1px dashed var(--mut)}
+.dot{position:absolute;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%}
+.dot.hollow{background:var(--bg)!important;border:1px solid var(--mut)}
+.hr{width:34px;text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
+.hr.pl{color:var(--mut)}
+.empty{color:var(--mut);padding:6px 0 8px;font-size:12.5px}
+.legend{font-size:11px;color:var(--mut);margin:10px 2px}
+.legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 3px 0 8px}
+.legend i:first-child{margin-left:0}
+
+/* tasks */
+.addt{display:flex;gap:6px;margin-bottom:8px}
+.addt input{flex:1}
+.flt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.flt select{flex:1 1 30%;min-width:0;font-size:13px}
+.chips{display:flex;gap:6px;margin-bottom:6px}
+.chips button{flex:1;padding:4px 6px;font-size:13px}
+.chips button.on{background:var(--ink);color:var(--bg)}
+.tk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.chk{width:20px;height:20px;flex:0 0 20px;padding:0;border-radius:50%;margin-top:1px;font-size:12px;line-height:1;display:flex;align-items:center;justify-content:center}
+.tk .tn{overflow-wrap:anywhere}
+.tk .tm{font-size:11.5px;color:var(--mut)}
+.tk.done .tn{text-decoration:line-through;color:var(--mut)}
+.cnt{font-size:12px;color:var(--mut);margin:10px 0 2px}
+
+/* settings / analyse */
+h2.sec{font-size:13px;font-weight:600;margin:14px 0 6px}
+.srow{display:flex;gap:6px;margin-bottom:6px}
+.srow input{flex:1}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th,table.t td{text-align:left;padding:5px 4px;border-bottom:1px solid var(--line)}
+table.t th{font-weight:500;color:var(--mut);font-size:12px}
+table.t td.r,table.t th.r{text-align:right}
+.cbox{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px}
+.cbox h4{margin:0 0 4px;font-size:12px;color:var(--mut);font-weight:500}
 .cbox div{position:relative;height:190px}
-.fab{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:6;background:linear-gradient(135deg,#b8a9e8,#f6b79b);color:#3b3647;font-weight:600;padding:11px 16px;border-radius:24px;box-shadow:0 6px 18px rgba(120,90,170,.3)}
-dialog{border:0;border-radius:20px;background:var(--card);color:var(--ink);padding:18px 16px 20px;width:min(440px,94vw);max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
-dialog::backdrop{background:rgba(40,30,60,.45)}
-@media (max-width:640px){dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:22px 22px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))}}
-dialog h2{margin:0 0 12px;font-size:17px;font-weight:600}
+
+/* sheets */
+dialog{border:1px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);padding:16px 14px 18px;width:min(440px,94vw);max-height:92vh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+@media (max-width:640px){dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:14px 14px 0 0;border-width:1px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom))}}
+dialog h2{margin:0 0 10px;font-size:16px;font-weight:600}
 dialog h2 small{font-weight:400;color:var(--mut);font-size:13px}
-.f{margin-bottom:12px}
+.f{margin-bottom:11px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
-.seg button{flex:1 1 auto;padding:9px 10px;border:1.5px solid transparent}
-.seg button.on{background:#e6defa;border-color:#b8a9e8;color:#4a3f78}
-@media (prefers-color-scheme:dark){.seg button.on{background:#3a3354;color:#e0d6ff}}
-.stp{display:flex;gap:8px;align-items:center}
-.stp button{width:42px;height:42px;padding:0;font-size:20px;flex:0 0 42px}
-.stp input{text-align:center;font-size:18px;font-weight:500;height:42px}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
-.chips button{padding:4px 10px;font-size:12.5px;border-radius:99px}
-.hint{font-size:12px;color:var(--mut);margin-top:4px;min-height:15px}
+.seg button{flex:1 1 auto;padding:7px 8px}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.stp{display:flex;gap:6px;align-items:center}
+.stp button{width:40px;height:40px;padding:0;font-size:19px;flex:0 0 40px}
+.stp input{text-align:center;font-size:17px;height:40px}
+.qc{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.qc button{padding:2px 9px;font-size:12.5px;border-radius:99px;border-color:var(--line)}
+.hint{font-size:12px;color:var(--mut);margin-top:3px;min-height:15px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (max-width:420px){.two{grid-template-columns:1fr}}
 .row2{display:flex;gap:8px;margin-top:6px}
-.row2 .save{flex:1;background:linear-gradient(135deg,#b8a9e8,#f6b79b);color:#3b3647;font-weight:600;padding:12px}
-.danger{color:#c25a5a}
+.row2 .save{flex:1;background:var(--ink);color:var(--bg);padding:10px}
 details.more>summary{cursor:pointer;color:var(--mut);font-size:13px;margin-bottom:10px}
-#login{max-width:340px;margin:14vh auto 0;padding:0 18px}
-#login .box{background:var(--card);border-radius:20px;padding:22px 18px;box-shadow:var(--shadow)}
-.err{color:#c25a5a;font-size:13px;min-height:18px;margin-bottom:6px}
+#login{max-width:320px;margin:16vh auto 0;padding:0 18px}
+.err{color:var(--bad);font-size:13px;min-height:18px;margin-bottom:6px}
 </style>
 </head>
 <body>
 
 <div id="login" hidden>
-  <div class="box">
-    <h2 style="margin:0 0 14px;font-size:20px;font-weight:600"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,#b8a9e8,#f6b79b);margin-right:8px"></span>Project Tracker</h2>
-    <div class="f"><label>Email</label><input id="lEmail" type="email" autocomplete="username"></div>
-    <div class="f"><label>Password</label><input id="lPass" type="password" autocomplete="current-password"></div>
-    <div class="err" id="lErr"></div>
-    <button id="bIn" style="width:100%;background:linear-gradient(135deg,#b8a9e8,#f6b79b);color:#3b3647;font-weight:600;padding:12px">Sign in</button>
-  </div>
+  <h2 style="margin:0 0 14px;font-size:19px;font-weight:600">Project Tracker</h2>
+  <div class="f"><label>Email</label><input id="lEmail" type="email" autocomplete="username"></div>
+  <div class="f"><label>Password</label><input id="lPass" type="password" autocomplete="current-password"></div>
+  <div class="err" id="lErr"></div>
+  <button id="bIn" class="pri" style="width:100%;padding:10px">Sign in</button>
 </div>
 
 <div id="app" hidden>
-  <header><h1><span></span>Project Tracker</h1><button id="bOut">Sign out</button></header>
+  <header><h1 id="ttl">Projects</h1><span id="hact"></span></header>
   <main id="main"></main>
-  <button class="fab" id="fab">+ New project</button>
+  <nav>
+    <button data-tab="projects">Projects</button>
+    <button data-tab="tasks">Tasks</button>
+    <button data-tab="analyse">Analyse</button>
+    <button data-tab="settings">Settings</button>
+  </nav>
 </div>
 
 <dialog id="sheet"></dialog>
 
 <script>
 const SB=supabase.createClient('https://okixvgnmskbyjdlnqszm.supabase.co','sb_publishable_y65GjsJGDkQ-13BEH7h6fQ_OywMAEYm');
-const PAL=['#b8a9e8','#f6b79b','#9fd9bd','#9cc9ee','#f2a6bf','#f1d78b'];
 const CX={simple:'Simple',normal:'Normal',complex:'Complex'};
-let projects=[],days=[],charts=[],insOpen=false;
+let projects=[],days=[],cats=[],people=[],tasks=[],charts=[];
+let tab='projects';try{tab=localStorage.getItem('pt_tab')||'projects'}catch(e){}
+let tf={status:'pending',project:'',category:'',person:''};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const q=x=>Math.round(x*4)/4;                       // round to 15 minutes
 const fmt=x=>String(+(+x).toFixed(2));
 const hm=x=>{const m=Math.round(x*60),h=Math.floor(m/60),r=m%60;return (h?h+'h ':'')+(r?r+'m':(h?'':'0m'))};
-const dayWord=n=>n+(n===1?' day':' days');
 const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
 const has=v=>v!=null;
+const fail=r=>{if(r.error){alert(r.error.message);return true}return false};
 
 /* ---------- auth ---------- */
 async function boot(){const {data:{session}}=await SB.auth.getSession();session?enter():showLogin()}
@@ -139,109 +159,223 @@ async function signin(){
 }
 $('#bIn').onclick=signin;
 $('#lPass').onkeydown=e=>{if(e.key==='Enter')signin()};
-$('#bOut').onclick=async()=>{await SB.auth.signOut();showLogin()};
-$('#fab').onclick=()=>projectSheet();
 
 /* ---------- data ---------- */
 async function load(){
-  const [p,d]=await Promise.all([
+  const [p,d,c,pe,t]=await Promise.all([
     SB.from('pm_projects').select('*').order('created_at',{ascending:true}),
-    SB.from('pm_days').select('*').order('revision',{ascending:true}).order('day_date',{ascending:true}).order('created_at',{ascending:true})]);
-  if(p.error||d.error){alert('Could not load data: '+(p.error||d.error).message);return}
-  projects=p.data;days=d.data;
+    SB.from('pm_days').select('*').order('revision',{ascending:true}).order('day_date',{ascending:true}).order('created_at',{ascending:true}),
+    SB.from('pm_categories').select('*').order('sort',{ascending:true}).order('created_at',{ascending:true}),
+    SB.from('pm_people').select('*').order('created_at',{ascending:true}),
+    SB.from('pm_tasks').select('*').order('created_at',{ascending:true})]);
+  const e=[p,d,c,pe,t].find(x=>x.error);
+  if(e){alert('Could not load data: '+e.error.message);return}
+  projects=p.data;days=d.data;cats=c.data;people=pe.data;tasks=t.data;
 }
 const pdays=id=>days.filter(x=>x.project_id===id);
 const sum=a=>a.reduce((s,x)=>s+(has(x.actual)?+x.actual:0),0);
+const pName=id=>projects.find(x=>x.id===id)?.name;
+const cName=id=>cats.find(x=>x.id===id)?.name;
+const peName=id=>people.find(x=>x.id===id)?.name;
 function dotColor(d){
-  if(!has(d.allotted))return 'var(--none)';
+  if(!has(d.allotted))return 'var(--mut)';
   const a=+d.actual,p=+d.allotted;
-  return a<p?'var(--ok)':a>p?'var(--bad)':'var(--ontime)';
+  return a<p?'var(--ok)':a>p?'var(--bad)':'var(--ink)';
 }
 
-/* ---------- render ---------- */
+/* ---------- tabs ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;try{localStorage.setItem('pt_tab',tab)}catch(e){}render();scrollTo(0,0)});
 function killCharts(){charts.forEach(c=>c.destroy());charts=[]}
 function render(){
   killCharts();
-  const main=$('#main');
-  if(!projects.length){
-    main.innerHTML='<div class="empty" style="padding:60px 10px;font-size:14px"><div style="font-size:38px">🌸</div>No projects yet<br>Tap <b>+ New project</b> to add your first one.</div>';return}
-  const cards=projects.map((p,i)=>card(p,i)).reverse().join('');
-  const legend=`<div class="legend"><span><i style="background:var(--ok)"></i>faster than allotted</span><span><i style="background:var(--bad)"></i>red part = extra time</span><span><i style="background:var(--ontime)"></i>on time</span><span><i style="background:var(--none)"></i>no allotted time</span><span>○ time taken not added yet</span></div>`;
-  main.innerHTML=`${cards}${legend}
-  <details class="ins" ${insOpen?'open':''}><summary>Insights</summary>
-    <div class="cbox"><h4>Hours per project</h4><div><canvas id="g1"></canvas></div></div>
-    <div class="cbox"><h4>Average hours by complexity</h4><div><canvas id="g2"></canvas></div></div>
-    <div class="cbox"><h4>Hours by person</h4><div><canvas id="g3"></canvas></div></div>
-    <div class="cbox"><h4>Rating per project</h4><div><canvas id="g4"></canvas></div></div>
-  </details>`;
-  const det=main.querySelector('details.ins');
-  det.addEventListener('toggle',()=>{insOpen=det.open;if(det.open)drawCharts();else killCharts()});
-  if(insOpen)drawCharts();
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  $('#ttl').textContent={projects:'Projects',tasks:'Tasks',analyse:'Analyse',settings:'Settings'}[tab];
+  $('#hact').innerHTML=tab==='projects'?'<button class="sm" id="bnew">+ New project</button>':'';
+  if(tab==='projects'){$('#bnew').onclick=()=>projectSheet();viewProjects()}
+  else if(tab==='tasks')viewTasks();
+  else if(tab==='analyse')viewAnalyse();
+  else viewSettings();
 }
 
+/* ---------- projects ---------- */
 function line(d,mx,rev){
   const act=has(d.actual),al=has(d.allotted);
   const A=al?+d.allotted:0,H=act?+d.actual:0;
   const sc=v=>Math.max(0,v/mx*100);
   let inner='',label='';
-  if(!act){                                   // time taken not known yet
+  if(!act){
     const w=Math.max(2,sc(A));
-    inner=`<div class="trk pend" style="width:${w}%"></div><i class="dot hollow" style="left:${w}%"></i>`;
+    inner=`<div class="pd" style="width:${w}%"></div><i class="dot hollow" style="left:${w}%"></i>`;
     label=`<span class="hr pl">(${fmt(A)})</span>`;
   }else{
-    const over=al&&H>A;
-    const base=over?A:H;
+    const over=al&&H>A,base=over?A:H;
     const bw=Math.max(.8,sc(base)),ow=over?sc(H-A):0,end=bw+ow;
     inner=(al?`<div class="trk" style="width:${sc(A)}%"></div>`:'')+
-      `<div class="bar ${over?'hasov':''}" style="width:${bw}%"></div>`+
+      `<div class="bar" style="width:${bw}%"></div>`+
       (over?`<div class="ov" style="left:${bw}%;width:${ow}%"></div>`:'')+
       `<i class="dot" style="left:${end}%;background:${dotColor(d)}"></i>`;
     label=`<span class="hr">${fmt(H)}</span>`;
   }
-  return `<div class="ln" data-act="editday" data-id="${d.id}" style="--lc:${rev>0?'var(--c2)':'var(--c)'}"><div class="lane">${inner}</div>${label}</div>`;
+  return `<div class="ln" data-act="editday" data-id="${d.id}" style="--lc:${rev>0?'var(--mut)':'var(--ink)'}"><div class="lane">${inner}</div>${label}</div>`;
 }
-
-function card(p,i){
-  const c=PAL[i%PAL.length];
+function card(p){
   const ds=pdays(p.id);
   const mx=Math.max(4,...ds.map(d=>has(d.actual)?+d.actual:0),...ds.map(d=>has(d.allotted)?+d.allotted:0));
   const revs=[...new Set(ds.map(d=>d.revision))].sort((a,b)=>a-b);
-  let body='';
-  if(!ds.length)body='<div class="empty">No days yet. Tap + to add one.</div>';
+  let body=ds.length?'':'<div class="empty">No days yet. Tap + to add one.</div>';
   revs.forEach(r=>{
-    const g=ds.filter(d=>d.revision===r);
-    if(r>0)body+=`<div class="rvl"><b>Revision ${r}</b><span>${dayWord(g.length)} · ${fmt(sum(g))}h</span></div>`;
-    g.forEach(d=>body+=line(d,mx,r));
+    if(r>0)body+=`<div class="rvl">Revision ${r}</div>`;
+    ds.filter(d=>d.revision===r).forEach(d=>body+=line(d,mx,r));
   });
-  const meta=[`<span class="cx ${p.complexity}">${CX[p.complexity]}</span>`,esc(p.person),esc(p.client),ds.length?dayWord(ds.length)+' · '+fmt(sum(ds))+'h':''].filter(Boolean).join(' · ');
+  const meta=[CX[p.complexity],p.person,p.client].filter(Boolean).map(esc).join(' · ');
   let st='';for(let n=1;n<=5;n++)st+=`<span data-act="rate" data-id="${p.id}" data-n="${n}">${n<=(p.rating||0)?'★':'☆'}</span>`;
-  return `<section class="card" style="--c:${c};--c2:color-mix(in srgb,${c} 55%,var(--card))">
+  return `<section class="card">
     <div class="hd"><div class="nm"><h3>${esc(p.name)}</h3><div class="sub">${meta}</div></div>
     <div class="stars">${st}</div>
     <button class="ib" data-act="addday" data-id="${p.id}" aria-label="Add day">+</button>
-    <button class="ib g" data-act="menu" data-id="${p.id}" aria-label="More">⋯</button></div>
-    <div class="lines">${body}</div>
-  </section>`;
+    <button class="ib" data-act="menu" data-id="${p.id}" aria-label="More">⋯</button></div>
+    <div class="lines">${body}</div></section>`;
+}
+function viewProjects(){
+  if(!projects.length){$('#main').innerHTML='<div class="empty" style="padding:40px 0;text-align:center;font-size:14px">No projects yet.<br>Tap <b>+ New project</b> to add one.</div>';return}
+  $('#main').innerHTML=[...projects].reverse().map(card).join('')+
+   `<div class="legend"><i style="background:var(--ok)"></i>faster<i style="background:var(--bad)"></i>took longer (red part = extra)<i style="background:var(--ink)"></i>on time<i style="background:var(--mut)"></i>no allotted time<i class="hollow" style="border:1px solid var(--mut)"></i>time taken not added</div>`;
 }
 
-function drawCharts(){
-  killCharts();
-  const css=getComputedStyle(document.body),mut=css.getPropertyValue('--mut').trim(),ln=css.getPropertyValue('--line').trim();
+/* ---------- tasks ---------- */
+function viewTasks(){
+  const opt=(arr,sel,all,none)=>`<option value="">${all}</option>${none?`<option value="__none" ${sel==='__none'?'selected':''}>${none}</option>`:''}`+arr.map(x=>`<option value="${x.id}" ${sel===x.id?'selected':''}>${esc(x.name)}</option>`).join('');
+  let list=tasks.filter(t=>{
+    if(tf.status==='pending'&&t.done)return false;
+    if(tf.status==='done'&&!t.done)return false;
+    if(tf.project&&(tf.project==='__none'?t.project_id:t.project_id!==tf.project))return false;
+    if(tf.category&&(tf.category==='__none'?t.category_id:t.category_id!==tf.category))return false;
+    if(tf.person&&(tf.person==='__none'?t.person_id:t.person_id!==tf.person))return false;
+    return true});
+  list=[...list.filter(t=>!t.done),...list.filter(t=>t.done)];
+  const rows=list.map(t=>{
+    const m=[pName(t.project_id),cName(t.category_id),peName(t.person_id)].filter(Boolean).map(esc);
+    return `<div class="tk ${t.done?'done':''}" data-act="edittask" data-id="${t.id}">
+      <button class="chk" data-act="tick" data-id="${t.id}" aria-label="Done">${t.done?'✓':''}</button>
+      <div><div class="tn">${esc(t.title)}</div><div class="tm">${m.length?m.join(' · '):'not sorted yet'}</div></div></div>`}).join('');
+  $('#main').innerHTML=`
+  <form class="addt" id="addt"><input id="tnew" placeholder="Add a task…" autocomplete="off"><button class="pri">Add</button></form>
+  <div class="chips">${[['pending','Pending'],['done','Done'],['all','All']].map(([k,v])=>`<button data-st="${k}" class="${tf.status===k?'on':''}">${v}</button>`).join('')}</div>
+  <div class="flt">
+    <select id="fp">${opt(projects,tf.project,'All projects','No project')}</select>
+    <select id="fc">${opt(cats,tf.category,'All categories','No category')}</select>
+    <select id="fe">${opt(people,tf.person,'Everyone','Unassigned')}</select>
+  </div>
+  <div>${rows||'<div class="empty" style="padding:20px 0">Nothing here.</div>'}</div>`;
+  $('#addt').onsubmit=async e=>{e.preventDefault();
+    const title=$('#tnew').value.trim();if(!title)return;
+    const row={title};
+    if(tf.project&&tf.project!=='__none')row.project_id=tf.project;
+    if(tf.category&&tf.category!=='__none')row.category_id=tf.category;
+    if(tf.person&&tf.person!=='__none')row.person_id=tf.person;
+    if(fail(await SB.from('pm_tasks').insert(row)))return;
+    await load();render();$('#tnew').focus()};
+  document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{tf.status=b.dataset.st;render()});
+  $('#fp').onchange=e=>{tf.project=e.target.value;render()};
+  $('#fc').onchange=e=>{tf.category=e.target.value;render()};
+  $('#fe').onchange=e=>{tf.person=e.target.value;render()};
+}
+
+function taskSheet(t){
+  const sel=(arr,cur)=>arr.map(x=>`<option value="${x.id}" ${cur===x.id?'selected':''}>${esc(x.name)}</option>`).join('');
+  const s=openSheet(`<h2>Task</h2><form id="tf">
+    <div class="f"><label>Task</label><input id="tt" required value="${esc(t.title)}"></div>
+    <div class="f"><label>Project</label><select id="tp"><option value="">— none —</option>${sel(projects,t.project_id)}</select></div>
+    <div class="f"><label>Category</label><select id="tc"><option value="">— none —</option>${sel(cats,t.category_id)}</select></div>
+    <div class="f"><label>Assigned to</label><select id="te"><option value="">— nobody —</option>${sel(people,t.person_id)}</select>
+      <input id="tnp" placeholder="or type a new name" style="margin-top:6px"></div>
+    <div class="row2"><button type="button" id="tx" class="dg">Delete</button><button class="save">Save</button></div>
+  </form>`);
+  s.querySelector('#tx').onclick=async()=>{if(!confirm('Delete this task?'))return;
+    if(fail(await SB.from('pm_tasks').delete().eq('id',t.id)))return;closeSheet();await load();render()};
+  s.querySelector('#tf').onsubmit=async e=>{e.preventDefault();
+    let pid=s.querySelector('#te').value||null;
+    const nn=s.querySelector('#tnp').value.trim();
+    if(nn){const ex=people.find(x=>x.name.toLowerCase()===nn.toLowerCase());
+      if(ex)pid=ex.id;else{const r=await SB.from('pm_people').insert({name:nn}).select().single();if(fail(r))return;pid=r.data.id}}
+    const row={title:s.querySelector('#tt').value.trim(),project_id:s.querySelector('#tp').value||null,category_id:s.querySelector('#tc').value||null,person_id:pid};
+    if(!row.title)return;
+    if(fail(await SB.from('pm_tasks').update(row).eq('id',t.id)))return;
+    closeSheet();await load();render()};
+}
+
+/* ---------- analyse ---------- */
+function viewAnalyse(){
+  const tH=sum(days),rated=projects.filter(p=>p.rating);
+  const avg=rated.length?(rated.reduce((s,p)=>s+p.rating,0)/rated.length).toFixed(1):'–';
+  const rows=[...projects].reverse().map(p=>{const ds=pdays(p.id);return `<tr><td>${esc(p.name)}</td><td class="r">${ds.length}</td><td class="r">${fmt(sum(ds))}</td><td class="r">${p.rating||'–'}</td></tr>`}).join('');
+  $('#main').innerHTML=`
+  <table class="t"><tr><th>Overall</th><th class="r"></th></tr>
+    <tr><td>Projects</td><td class="r">${projects.length}</td></tr>
+    <tr><td>Total days</td><td class="r">${days.length}</td></tr>
+    <tr><td>Total hours</td><td class="r">${fmt(tH)}</td></tr>
+    <tr><td>Average rating</td><td class="r">${avg}</td></tr>
+    <tr><td>Tasks pending / done</td><td class="r">${tasks.filter(t=>!t.done).length} / ${tasks.filter(t=>t.done).length}</td></tr></table>
+  <h2 class="sec">Per project</h2>
+  <table class="t"><tr><th>Project</th><th class="r">Days</th><th class="r">Hours</th><th class="r">★</th></tr>${rows||'<tr><td colspan="4" class="empty">No projects yet.</td></tr>'}</table>
+  <h2 class="sec">Graphs</h2>
+  <div class="cbox"><h4>Hours per project</h4><div><canvas id="g1"></canvas></div></div>
+  <div class="cbox"><h4>Average hours by complexity</h4><div><canvas id="g2"></canvas></div></div>
+  <div class="cbox"><h4>Hours by person (projects)</h4><div><canvas id="g3"></canvas></div></div>
+  <div class="cbox"><h4>Rating per project</h4><div><canvas id="g4"></canvas></div></div>
+  <div class="cbox"><h4>Tasks per category</h4><div><canvas id="g5"></canvas></div></div>
+  <div class="cbox"><h4>Tasks per person</h4><div><canvas id="g6"></canvas></div></div>`;
+  const css=getComputedStyle(document.body),ink=css.getPropertyValue('--ink').trim(),mut=css.getPropertyValue('--mut').trim(),ln=css.getPropertyValue('--line').trim();
   const names=projects.map(p=>p.name.length>12?p.name.slice(0,11)+'…':p.name);
-  const cols=projects.map((p,i)=>PAL[i%PAL.length]);
-  const mk=(id,labels,data,colors,opt={})=>{const el=document.getElementById(id);if(!el)return;
-    charts.push(new Chart(el,{type:'bar',data:{labels,datasets:[{data,backgroundColor:colors,borderRadius:6,borderWidth:0}]},
-      options:Object.assign({responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
-      scales:{x:{ticks:{color:mut},grid:{display:false}},y:{beginAtZero:true,ticks:{color:mut},grid:{color:ln}}}},opt)}))};
-  mk('g1',names,projects.map(p=>+sum(pdays(p.id)).toFixed(2)),cols);
+  const base=(stacked)=>({responsive:true,maintainAspectRatio:false,plugins:{legend:{display:!!stacked,labels:{color:mut,boxWidth:10}}},
+    scales:{x:{stacked:!!stacked,ticks:{color:mut},grid:{display:false}},y:{stacked:!!stacked,beginAtZero:true,ticks:{color:mut,precision:0},grid:{color:ln}}}});
+  const mk=(id,labels,sets,stacked,opt)=>{const el=document.getElementById(id);if(!el)return;
+    const o=base(stacked);if(opt)Object.assign(o.scales.y,opt);
+    charts.push(new Chart(el,{type:'bar',data:{labels,datasets:sets.map(s=>({borderRadius:2,borderWidth:0,...s}))},options:o}))};
+  mk('g1',names,[{data:projects.map(p=>+sum(pdays(p.id)).toFixed(2)),backgroundColor:ink}]);
   const cxv=['simple','normal','complex'].map(k=>{const ps=projects.filter(p=>p.complexity===k&&pdays(p.id).length);return ps.length?+(ps.reduce((s,p)=>s+sum(pdays(p.id)),0)/ps.length).toFixed(2):0});
-  mk('g2',['Simple','Normal','Complex'],cxv,['#9fd9bd','#9cc9ee','#f2a6bf']);
+  mk('g2',['Simple','Normal','Complex'],[{data:cxv,backgroundColor:ink}]);
   const pp={};projects.forEach(p=>{const k=p.person||'(none)';pp[k]=(pp[k]||0)+sum(pdays(p.id))});
-  mk('g3',Object.keys(pp),Object.values(pp).map(v=>+v.toFixed(2)),Object.keys(pp).map((k,i)=>PAL[i%PAL.length]));
-  mk('g4',names,projects.map(p=>p.rating||0),cols,{scales:{x:{ticks:{color:mut},grid:{display:false}},y:{min:0,max:5,ticks:{stepSize:1,color:mut},grid:{color:ln}}}});
+  mk('g3',Object.keys(pp),[{data:Object.values(pp).map(v=>+v.toFixed(2)),backgroundColor:ink}]);
+  mk('g4',names,[{data:projects.map(p=>p.rating||0),backgroundColor:ink}],false,{min:0,max:5,ticks:{stepSize:1,color:mut}});
+  const cl=[...cats.map(c=>[c.name,c.id]),['(none)',null]];
+  const cnt=(arr,key,id,done)=>arr.filter(t=>t[key]===id&&t.done===done).length;
+  mk('g5',cl.map(x=>x[0]),[{label:'Pending',data:cl.map(x=>cnt(tasks,'category_id',x[1],false)),backgroundColor:ink},{label:'Done',data:cl.map(x=>cnt(tasks,'category_id',x[1],true)),backgroundColor:ln}],true);
+  const pl=[...people.map(c=>[c.name,c.id]),['(nobody)',null]];
+  mk('g6',pl.map(x=>x[0]),[{label:'Pending',data:pl.map(x=>cnt(tasks,'person_id',x[1],false)),backgroundColor:ink},{label:'Done',data:pl.map(x=>cnt(tasks,'person_id',x[1],true)),backgroundColor:ln}],true);
 }
 
-/* ---------- clicks ---------- */
+/* ---------- settings ---------- */
+function viewSettings(){
+  const rows=(arr,k)=>arr.map(x=>`<div class="srow"><input data-ren="${k}" data-id="${x.id}" value="${esc(x.name)}"><button class="dg sm" data-del="${k}" data-id="${x.id}" aria-label="Delete">✕</button></div>`).join('');
+  $('#main').innerHTML=`
+  <h2 class="sec" style="margin-top:4px">Task categories</h2>
+  ${rows(cats,'cat')||'<div class="empty">No categories yet.</div>'}
+  <form class="srow" data-add="cat"><input placeholder="New category" autocomplete="off"><button class="pri">Add</button></form>
+  <h2 class="sec">People</h2>
+  ${rows(people,'person')||'<div class="empty">No people yet.</div>'}
+  <form class="srow" data-add="person"><input placeholder="New person" autocomplete="off"><button class="pri">Add</button></form>
+  <h2 class="sec">Account</h2>
+  <button id="bOut">Sign out</button>`;
+  $('#bOut').onclick=async()=>{await SB.auth.signOut();showLogin()};
+  document.querySelectorAll('[data-ren]').forEach(i=>i.onchange=async()=>{
+    const v=i.value.trim();if(!v){i.value=(i.dataset.ren==='cat'?cName:peName)(i.dataset.id);return}
+    if(fail(await SB.from(i.dataset.ren==='cat'?'pm_categories':'pm_people').update({name:v}).eq('id',i.dataset.id)))return;
+    await load();render()});
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
+    const cat=b.dataset.del==='cat',name=(cat?cName:peName)(b.dataset.id);
+    if(!confirm(`Delete "${name}"? Tasks using it will become ${cat?'uncategorised':'unassigned'}.`))return;
+    if(fail(await SB.from(cat?'pm_categories':'pm_people').delete().eq('id',b.dataset.id)))return;
+    await load();render()});
+  document.querySelectorAll('[data-add]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();
+    const v=f.querySelector('input').value.trim();if(!v)return;
+    const cat=f.dataset.add==='cat';
+    const row=cat?{name:v,sort:cats.length+1}:{name:v};
+    if(fail(await SB.from(cat?'pm_categories':'pm_people').insert(row)))return;
+    await load();render()});
+}
+
+/* ---------- clicks (projects + tasks) ---------- */
 $('#main').addEventListener('click',async e=>{
   const t=e.target.closest('[data-act]');if(!t)return;
   const id=t.dataset.id,act=t.dataset.act;
@@ -250,9 +384,15 @@ $('#main').addEventListener('click',async e=>{
   else if(act==='menu')menuSheet(id);
   else if(act==='rate'){
     const p=projects.find(x=>x.id===id),n=+t.dataset.n,nv=p.rating===n?null:n;
-    const r=await SB.from('pm_projects').update({rating:nv}).eq('id',id);
-    if(r.error)return alert(r.error.message);p.rating=nv;render();
+    if(fail(await SB.from('pm_projects').update({rating:nv}).eq('id',id)))return;p.rating=nv;render();
   }
+  else if(act==='tick'){
+    e.stopPropagation();
+    const k=tasks.find(x=>x.id===id);
+    if(fail(await SB.from('pm_tasks').update({done:!k.done}).eq('id',id)))return;
+    k.done=!k.done;render();
+  }
+  else if(act==='edittask')taskSheet(tasks.find(x=>x.id===id));
 });
 
 /* ---------- sheets ---------- */
@@ -264,7 +404,7 @@ function stepper(id,val,ph){
   return `<div class="stp"><button type="button" data-step="-0.25" data-t="${id}">−</button>
   <input id="${id}" type="number" inputmode="decimal" step="any" min="0" max="24" value="${val??''}" placeholder="${ph||''}">
   <button type="button" data-step="0.25" data-t="${id}">+</button></div>
-  <div class="chips">${[1,2,3,4,5,6,8].map(n=>`<button type="button" data-set="${n}" data-t="${id}">${n}</button>`).join('')}</div>
+  <div class="qc">${[1,2,3,4,5,6,8].map(n=>`<button type="button" data-set="${n}" data-t="${id}">${n}</button>`).join('')}</div>
   <div class="hint" id="${id}_h"></div>`;
 }
 function wireSteppers(root){
@@ -293,7 +433,7 @@ function daySheet({project,day,revision}){
     <div class="f"><label>Time allotted (hours)</label>${stepper('al',day?.allotted,'optional')}</div>
     <div class="f"><label>Time taken (hours) — can be added later</label>${stepper('ac',day?.actual,'later')}</div>
     <div class="f"><label>Belongs to</label><div class="seg" id="rv">${chips}<button type="button" data-newrev="1">＋ New revision</button></div></div>
-    <div class="row2">${day?'<button type="button" id="dx" class="danger">Delete</button>':'<button type="button" id="cx">Cancel</button>'}<button class="save">Save</button></div>
+    <div class="row2">${day?'<button type="button" id="dx" class="dg">Delete</button>':'<button type="button" id="cx">Cancel</button>'}<button class="save">Save</button></div>
   </form>`);
   s.dataset.rev=rev;
   wireSteppers(s);
@@ -307,14 +447,14 @@ function daySheet({project,day,revision}){
   const cx=s.querySelector('#cx');if(cx)cx.onclick=closeSheet;
   const dx=s.querySelector('#dx');if(dx)dx.onclick=async()=>{
     if(!confirm('Delete this day?'))return;
-    const r=await SB.from('pm_days').delete().eq('id',day.id);if(r.error)return alert(r.error.message);
+    if(fail(await SB.from('pm_days').delete().eq('id',day.id)))return;
     closeSheet();await load();render()};
   s.querySelector('#df').onsubmit=async e=>{e.preventDefault();
     const ac=s.querySelector('#ac').value,al=s.querySelector('#al').value;
     if(ac===''&&al===''){alert('Enter the time allotted, or the time taken.');return}
     const row={project_id:p.id,revision:+s.dataset.rev,day_date:s.querySelector('#dd').value,actual:ac===''?null:q(+ac),allotted:al===''?null:q(+al)};
     const r=day?await SB.from('pm_days').update(row).eq('id',day.id):await SB.from('pm_days').insert(row);
-    if(r.error)return alert(r.error.message);
+    if(fail(r))return;
     if(row.revision>p.rev)await SB.from('pm_projects').update({rev:row.revision}).eq('id',p.id);
     closeSheet();await load();render()};
 }
@@ -324,7 +464,7 @@ function projectSheet(p){
   const s=openSheet(`<h2>${p?'Edit project':'New project'}</h2>
   <form id="pf">
     <div class="f"><label>Project name</label><input id="pn" required value="${esc(p?.name)}" placeholder="e.g. Villa elevation"></div>
-    <div class="two"><div class="f"><label>Person doing it</label><input id="pp" value="${esc(p?.person)}"></div>
+    <div class="two"><div class="f"><label>Person doing it</label><input id="pp" list="plist" value="${esc(p?.person)}"><datalist id="plist">${people.map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist></div>
     <div class="f"><label>Client</label><input id="pc" value="${esc(p?.client)}"></div></div>
     <div class="f"><label>Complexity</label><div class="seg" id="cxs">${Object.entries(CX).map(([k,v])=>`<button type="button" data-cx="${k}" class="${k===cx?'on':''}">${v}</button>`).join('')}</div></div>
     <details class="more"><summary>More details (optional)</summary>
@@ -340,7 +480,7 @@ function projectSheet(p){
     const row={name:s.querySelector('#pn').value.trim(),person:s.querySelector('#pp').value.trim(),client:s.querySelector('#pc').value.trim(),complexity:cx,
       received_on:s.querySelector('#pr').value||null,deadline:s.querySelector('#pd').value||null,notes:s.querySelector('#pt').value};
     const r=p?await SB.from('pm_projects').update(row).eq('id',p.id):await SB.from('pm_projects').insert(row);
-    if(r.error)return alert(r.error.message);
+    if(fail(r))return;
     closeSheet();await load();render();
     if(!p)scrollTo(0,0)};
 }
@@ -348,17 +488,16 @@ function projectSheet(p){
 function menuSheet(id){
   const p=projects.find(x=>x.id===id);
   const s=openSheet(`<h2>${esc(p.name)}</h2>
-    <div class="row2" style="flex-direction:column"><button id="mr">+ New revision</button><button id="me">Edit details</button><button id="md" class="danger">Delete project</button><button id="mc">Close</button></div>`);
+    <div class="row2" style="flex-direction:column"><button id="mr">+ New revision</button><button id="me">Edit details</button><button id="md" class="dg">Delete project</button><button id="mc">Close</button></div>`);
   s.querySelector('#mr').onclick=async()=>{
     if(pdays(id).some(d=>d.revision===p.rev)){
-      const r=await SB.from('pm_projects').update({rev:p.rev+1}).eq('id',id);
-      if(r.error)return alert(r.error.message);p.rev+=1}
+      if(fail(await SB.from('pm_projects').update({rev:p.rev+1}).eq('id',id)))return;p.rev+=1}
     daySheet({project:id,revision:p.rev})};
   s.querySelector('#me').onclick=()=>projectSheet(p);
   s.querySelector('#mc').onclick=closeSheet;
   s.querySelector('#md').onclick=async()=>{
     if(!confirm('Delete "'+p.name+'" and all its days? This cannot be undone.'))return;
-    const r=await SB.from('pm_projects').delete().eq('id',id);if(r.error)return alert(r.error.message);
+    if(fail(await SB.from('pm_projects').delete().eq('id',id)))return;
     closeSheet();await load();render()};
 }
 
