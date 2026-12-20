@@ -96,6 +96,8 @@ nav button.on{background:var(--ink);color:var(--bg)}
 .tk button{flex:0 0 auto;padding:5px 12px}
 .tk .rt{font-size:12px;color:var(--mut);padding-right:2px}
 #toast{position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:9;max-width:420px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:8px;padding:10px 12px;display:flex;align-items:center;gap:10px;font-size:13px;transform:translateY(160%);transition:transform .35s var(--ease)}
+/* new-done marker */
+.newtag{font-size:10px;letter-spacing:.06em;border:1px solid var(--ink);border-radius:3px;padding:0 4px;margin-left:4px;vertical-align:1px}
 #toast{pointer-events:none;visibility:hidden}#toast.show{transform:none;pointer-events:auto;visibility:visible}
 #toast span{flex:1}
 #toast button{border-color:var(--bg);color:var(--bg);padding:3px 12px}
@@ -252,6 +254,8 @@ $('#bIn').onclick=signin;
 $('#lPass').onkeydown=e=>{if(e.key==='Enter')signin()};
 
 /* ---------- data ---------- */
+let newShown=new Set();
+function paintNav(){const n=tasks.filter(t=>t.new_done).length;const b=document.querySelector('nav button[data-tab=pending]');if(b)b.textContent=n?`Pending •`:'Pending'}
 async function load(){
   const [p,c,pe,t,s,n]=await Promise.all([
     SB.from('pm_projects').select('*').order('created_at',{ascending:true}),
@@ -263,6 +267,7 @@ async function load(){
   const e=[p,c,pe,t,s,n].find(x=>x.error);
   if(e){alert('Could not load data: '+e.error.message);return}
   projects=p.data;cats=c.data;people=pe.data;tasks=t.data;sittings=s.data;notes=n.data;
+  paintNav();
 }
 const pName=id=>projects.find(x=>x.id===id)?.name;
 const cName=id=>cats.find(x=>x.id===id)?.name;
@@ -443,22 +448,29 @@ function viewPending(){
     if(tf.person&&(tf.person==='__none'?t.person_id:t.person_id!==tf.person))return false;
     return true});
   if(tf.status==='done')list=list.reverse();
+  const newIds=new Set(tasks.filter(t=>t.new_done).map(t=>t.id));
+  if(tf.status==='done'&&newIds.size){
+    newShown=new Set([...newShown,...newIds]);
+    tasks.forEach(t=>{if(t.new_done)t.new_done=false});
+    SB.from('pm_tasks').update({new_done:false}).eq('new_done',true).then(()=>{});
+    paintNav();
+  }
   const rows=list.map(t=>{
     const m=taskMeta(t);
     return `<div class="tkw" data-id="${t.id}"><button class="tkdel" data-act="deltask" data-id="${t.id}">Delete</button>
       <div class="tk ${t.status==='done'?'done':''}" data-act="edittask" data-id="${t.id}">
-      <div class="tx"><div class="tn">${esc(t.title)}</div><div class="tm">${m||'not sorted yet'}</div></div>
+      <div class="tx"><div class="tn">${esc(t.title)}${newShown.has(t.id)?' <span class="newtag">NEW</span>':''}</div><div class="tm">${m||'not sorted yet'}</div></div>
       ${t.status==='done'?`<span class="rt">${fd(calc(t).total)}</span>`:`<button class="pri" data-act="startask" data-id="${t.id}">Start</button>`}</div></div>`}).join('');
   $('#main').innerHTML=`
   <button class="pri" data-act="addtask" style="width:100%;padding:10px;margin-bottom:8px">+ Add task</button>
-  <div class="chips">${[['pending','Pending'],['done','Done']].map(([k,v])=>`<button data-st="${k}" class="${tf.status===k?'on':''}">${v}</button>`).join('')}</div>
+  <div class="chips">${[['pending','Pending'],['done','Done']].map(([k,v])=>`<button data-st="${k}" class="${tf.status===k?'on':''}">${v}${k==='done'&&newIds.size?` · ${newIds.size} new`:''}</button>`).join('')}</div>
   <div class="flt">
     <select id="fp">${opt(projects,tf.project,'All projects','No project')}</select>
     <select id="fc">${opt(cats,tf.category,'All categories','No category')}</select>
     <select id="fe">${opt(people,tf.person,'Everyone','Unassigned')}</select>
   </div>
   <div>${rows||'<div class="empty" style="padding:20px 0">Nothing here.</div>'}</div>`;
-  document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{tf.status=b.dataset.st;render()});
+  document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{tf.status=b.dataset.st;if(tf.status==='pending')newShown=new Set();render()});
   $('#fp').onchange=e=>{tf.project=e.target.value;render()};
   $('#fc').onchange=e=>{tf.category=e.target.value;render()};
   $('#fe').onchange=e=>{tf.person=e.target.value;render()};
@@ -745,6 +757,9 @@ function viewSettings(){
   <button class="linkrow" id="goproj"><span>Projects</span><span class="sub">${projects.length} ›</span></button>
   ${sec('Task categories','cat',cats,'New category')}
   ${sec('People','person',people,'New person')}
+  <h2 class="sec">Notifications</h2>
+  <div class="hint" id="pnh" style="margin-bottom:6px"></div>
+  <button id="pnb">Turn on notifications</button>
   <h2 class="sec">Change password</h2>
   <form id="pwf">
     <div class="f"><label>New password (at least 6 characters)</label><input id="pw1" type="password" autocomplete="new-password"></div>
@@ -763,6 +778,7 @@ function viewSettings(){
     const r=await SB.auth.updateUser({password:a});
     if(r.error){m.textContent=r.error.message;return}
     $('#pw1').value='';$('#pw2').value='';m.style.color='var(--ok)';m.textContent='Password changed.'};
+  wirePush();
   $('#bOut').onclick=async()=>{await SB.auth.signOut();showLogin()};
   document.querySelectorAll('[data-ren]').forEach(i=>i.onchange=async()=>{
     const k=i.dataset.ren,v=i.value.trim();if(!v){i.value=LBL[k](i.dataset.id);return}
@@ -792,6 +808,40 @@ function viewProjects(){
     if(!confirm(`Delete "${pName(b.dataset.pdel)}"? Its tasks stay, but lose the project label.`))return;
     if(fail(await SB.from('pm_projects').delete().eq('id',b.dataset.pdel)))return;await load();render()});
 }
+
+/* ---------- push notifications ---------- */
+const VAPID='BPxtLm9g8rU4PnnPqVFwpfkY2Ew2sOWRd5QR34ro0glA5-ZFzP3Fi_mRSKN8lZdP-pxG1KiEpcpdNDayalLAerQ';
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
+async function wirePush(){
+  const b=$('#pnb'),h=$('#pnh');if(!b)return;
+  if(!('serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window)){
+    b.style.display='none';h.textContent='Notifications work only in the app added to your home screen (iOS 16.4 or later).';return}
+  const reg=await navigator.serviceWorker.ready.catch(()=>null);
+  const cur=reg?await reg.pushManager.getSubscription():null;
+  const paint=on=>{b.textContent=on?'Notifications are on · tap to turn off':'Turn on notifications';
+    h.textContent=on?'You will get a message when your team completes a task.':(Notification.permission==='denied'?'Notifications are blocked for this app in your phone settings.':'Get a message when your team completes a task.')};
+  paint(!!cur);
+  b.onclick=async()=>{
+    try{
+      const r=await navigator.serviceWorker.ready;let sub=await r.pushManager.getSubscription();
+      if(sub){await SB.from('pm_push_subs').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe();paint(false);return}
+      if(await Notification.requestPermission()!=='granted'){paint(false);return}
+      sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+      const e=await SB.from('pm_push_subs').upsert({endpoint:sub.endpoint,sub:sub.toJSON()});
+      if(e.error){h.textContent='Could not save: '+e.error.message;return}
+      paint(true);
+    }catch(err){h.textContent='Could not turn on: '+err.message}};
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ---------- live refresh (widget changes show up by themselves) ---------- */
+setInterval(async()=>{
+  if(document.hidden||$('#app').hidden||openRow)return;
+  if(document.getElementById('sheet').open||document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
+  if(sw&&sw.locked)return;
+  if(tab!=='mytask'&&tab!=='pending')return;
+  await load();render();
+},15000);
 
 /* ---------- clicks ---------- */
 $('#main').addEventListener('click',async e=>{
