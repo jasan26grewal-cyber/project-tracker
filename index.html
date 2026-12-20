@@ -353,13 +353,15 @@ function stepper(id,val,ph){
 function wireSteppers(root){
   const upd=id=>{const el=root.querySelector('#'+id),h=root.querySelector('#'+id+'_h');if(!el||!h)return;
     const v=el.value===''?null:q(+el.value);h.textContent=v==null?'':(v===+el.value?'= '+hm(v):'rounds to '+fmt(v)+' = '+hm(v))};
-  root.addEventListener('click',e=>{
+  if(root._stp)root.removeEventListener('click',root._stp);      // the panel element is reused, so never stack handlers
+  root._stp=e=>{
     const b=e.target.closest('[data-step],[data-set]');if(!b)return;
     const el=root.querySelector('#'+b.dataset.t);
     if(b.dataset.set)el.value=b.dataset.set;
     else el.value=Math.min(240,Math.max(0,q((+el.value||0)+ +b.dataset.step)));
     upd(b.dataset.t);
-  });
+  };
+  root.addEventListener('click',root._stp);
   root.querySelectorAll('input[type=number]').forEach(el=>{el.addEventListener('input',()=>upd(el.id));upd(el.id)});
 }
 
