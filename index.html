@@ -14,7 +14,6 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Project Tracker</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
 :root{--bg:#fff;--ink:#111;--mut:#777;--line:#dcdcdc;--soft:#f4f4f4;--ok:#2e9e5b;--bad:#d64545}
 @media (prefers-color-scheme:dark){:root{--bg:#111;--ink:#eee;--mut:#9a9a9a;--line:#333;--soft:#1b1b1b;--ok:#4cc17f;--bad:#f06a6a}}
@@ -98,6 +97,18 @@ table.t tr.tot td{font-weight:600;border-top:1px solid var(--ink)}
 .stars{white-space:nowrap;font-size:13px;cursor:pointer}
 .stars span{padding:4px 1px}
 
+/* analyse lines */
+.cl{display:flex;align-items:center;gap:8px;padding:6px 0}
+.cn{width:92px;flex:0 0 92px;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cbar{position:absolute;left:0;top:6px;height:2px;background:var(--ink);border-radius:2px}
+.cv{width:86px;flex:0 0 86px;text-align:right;font-size:12px;white-space:nowrap}
+.cv b{font-weight:600}
+.ctot{font-size:12px;color:var(--mut);margin:4px 0 0 100px}
+.rate{display:flex;align-items:center;gap:8px;margin:2px 0 8px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1 1 auto;padding:7px 8px}
+.seg button.on{background:var(--ink);color:var(--bg)}
+
 /* sheets */
 dialog{border:1px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);padding:16px 14px 18px;width:min(440px,94vw);max-height:92vh;overflow:auto}
 dialog::backdrop{background:rgba(0,0,0,.4)}
@@ -150,7 +161,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)SB.auth.ge
 
 const CX={simple:'Simple',normal:'Normal',complex:'Complex'};
 const TABS={mytask:'My Task',pending:'Pending',analyse:'Analyse',settings:'Settings'};
-let projects=[],cats=[],people=[],tasks=[],sittings=[],charts=[];
+let projects=[],cats=[],people=[],tasks=[],sittings=[];
 let tab='mytask';try{const t=localStorage.getItem('pt_tab2');if(TABS[t])tab=t}catch(e){}
 let tf={status:'pending',project:'',category:'',person:''},anProject='';
 const $=s=>document.querySelector(s);
@@ -231,9 +242,7 @@ function taskState(t){
 
 /* ---------- tabs ---------- */
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;try{localStorage.setItem('pt_tab2',tab)}catch(e){}render();scrollTo(0,0)});
-function killCharts(){charts.forEach(c=>c.destroy());charts=[]}
 function render(){
-  killCharts();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   $('#ttl').textContent=TABS[tab];
   ({mytask:viewMy,pending:viewPending,analyse:viewAnalyse,settings:viewSettings})[tab]();
@@ -314,7 +323,7 @@ function viewPending(){
       <div class="tx"><div class="tn">${esc(t.title)}</div><div class="tm">${m||'not sorted yet'}</div></div>
       ${t.status==='done'?`<span class="rt">${fmt(calc(t).total)}h</span>`:`<button class="pri" data-act="startask" data-id="${t.id}">Start</button>`}</div>`}).join('');
   $('#main').innerHTML=`
-  <form class="addt" id="addt"><input id="tnew" placeholder="Add a task…" autocomplete="off"><button class="pri">Add</button></form>
+  <button class="pri" data-act="addtask" style="width:100%;padding:10px;margin-bottom:8px">+ Add task</button>
   <div class="chips">${[['pending','Pending'],['done','Done']].map(([k,v])=>`<button data-st="${k}" class="${tf.status===k?'on':''}">${v}</button>`).join('')}</div>
   <div class="flt">
     <select id="fp">${opt(projects,tf.project,'All projects','No project')}</select>
@@ -322,14 +331,6 @@ function viewPending(){
     <select id="fe">${opt(people,tf.person,'Everyone','Unassigned')}</select>
   </div>
   <div>${rows||'<div class="empty" style="padding:20px 0">Nothing here.</div>'}</div>`;
-  $('#addt').onsubmit=async e=>{e.preventDefault();
-    const title=$('#tnew').value.trim();if(!title)return;
-    const row={title};
-    if(tf.project&&tf.project!=='__none')row.project_id=tf.project;
-    if(tf.category&&tf.category!=='__none')row.category_id=tf.category;
-    if(tf.person&&tf.person!=='__none')row.person_id=tf.person;
-    if(fail(await SB.from('pm_tasks').insert(row)))return;
-    await load();render();$('#tnew').focus()};
   document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{tf.status=b.dataset.st;render()});
   $('#fp').onchange=e=>{tf.project=e.target.value;render()};
   $('#fc').onchange=e=>{tf.category=e.target.value;render()};
@@ -378,103 +379,133 @@ function sitRow(s){
   <button type="button" class="dg sm" data-delsit aria-label="Remove">✕</button></div>`;
 }
 function taskSheet(t){
-  const sel=(arr,cur)=>arr.map(x=>`<option value="${x.id}" ${cur===x.id?'selected':''}>${esc(x.name)}</option>`).join('');
-  const ss=sittings.filter(s=>s.task_id===t.id).sort((a,b)=>new Date(a.started_at)-new Date(b.started_at));
-  const s=openSheet(`<h2>Task</h2><form id="tf">
-    <div class="f"><label>Task</label><input id="tt" required value="${esc(t.title)}"></div>
-    <div class="f"><label>Project</label><select id="tp"><option value="">— none —</option>${sel(projects,t.project_id)}</select></div>
-    <div class="f"><label>Category</label><select id="tc"><option value="">— none —</option>${sel(cats,t.category_id)}</select></div>
-    <div class="f"><label>Assigned to</label><select id="te"><option value="">— nobody —</option>${sel(people,t.person_id)}</select>
-      <input id="tnp" placeholder="or type a new name" style="margin-top:6px"></div>
-    <div class="f"><label>Time allotted (hours)</label>${stepper('ta',t.allotted,'optional')}</div>
-    <div class="f"><label>Sittings (start → end)</label><div id="sits">${ss.map(sitRow).join('')}</div>
-      <button type="button" id="addsit" class="sm">+ Add a sitting</button></div>
-    <div class="row2"><button type="button" id="tx" class="dg">Delete</button>${t.status==='done'?'<button type="button" id="tre">Reopen</button>':''}<button class="save">Save</button></div>
+  const isNew=!t;
+  const cur=t||{title:'',project_id:(tf.project&&tf.project!=='__none')?tf.project:null,category_id:(tf.category&&tf.category!=='__none')?tf.category:null,person_id:(tf.person&&tf.person!=='__none')?tf.person:null,allotted:null,status:'pending'};
+  const sel=(arr,c)=>arr.map(x=>`<option value="${x.id}" ${c===x.id?'selected':''}>${esc(x.name)}</option>`).join('');
+  const ss=isNew?[]:sittings.filter(s=>s.task_id===t.id).sort((a,b)=>new Date(a.started_at)-new Date(b.started_at));
+  let ncx='normal';
+  const s=openSheet(`<h2>${isNew?'Add task':'Task'}</h2><form id="tf">
+    <div class="f"><label>Task</label><input id="tt" required value="${esc(cur.title)}" placeholder="e.g. Model the facade" autocomplete="off"></div>
+    <div class="f"><label>Project</label><select id="tp"><option value="">— none —</option>${sel(projects,cur.project_id)}<option value="__new">＋ New project…</option></select>
+      <div id="npw" hidden style="margin-top:6px"><input id="npn" placeholder="New project name" autocomplete="off">
+        <div class="seg" id="ncx" style="margin-top:6px">${Object.entries(CX).map(([k,v])=>`<button type="button" data-ncx="${k}" class="${k==='normal'?'on':''}">${v}</button>`).join('')}</div></div></div>
+    <div class="f"><label>Category</label><select id="tc"><option value="">— none —</option>${sel(cats,cur.category_id)}</select></div>
+    <div class="f"><label>Assigned to</label><select id="te"><option value="">— nobody —</option>${sel(people,cur.person_id)}</select>
+      <input id="tnp" placeholder="or type a new name" style="margin-top:6px" autocomplete="off"></div>
+    <div class="f"><label>Time allotted (hours, optional)</label>${stepper('ta',cur.allotted,'optional')}</div>
+    ${isNew?'':`<div class="f"><label>Sittings (start → end)</label><div id="sits">${ss.map(sitRow).join('')}</div>
+      <button type="button" id="addsit" class="sm">+ Add a sitting</button></div>`}
+    <div class="row2">${isNew?'<button type="button" id="tcx">Cancel</button>':'<button type="button" id="tx" class="dg">Delete</button>'}${!isNew&&t.status==='done'?'<button type="button" id="tre">Reopen</button>':''}<button class="save">Save</button></div>
   </form>`);
   wireSteppers(s);
-  s.querySelector('#addsit').onclick=()=>s.querySelector('#sits').insertAdjacentHTML('beforeend',sitRow(null));
-  s.querySelector('#sits').onclick=e=>{const b=e.target.closest('[data-delsit]');if(!b)return;
-    const row=b.closest('.sr');if(row.dataset.sid&&!confirm('Remove this sitting?'))return;
-    row.dataset.del='1';row.hidden=true};
-  s.querySelector('#tx').onclick=async()=>{if(!confirm('Delete this task and its sittings?'))return;
-    if(fail(await SB.from('pm_tasks').delete().eq('id',t.id)))return;closeSheet();await load();render()};
-  const re=s.querySelector('#tre');if(re)re.onclick=async()=>{
-    if(fail(await SB.from('pm_tasks').update({status:'paused',done:false,finished_at:null}).eq('id',t.id)))return;
-    closeSheet();await load();render()};
+  s.querySelector('#tp').onchange=e=>{s.querySelector('#npw').hidden=e.target.value!=='__new';if(e.target.value==='__new')s.querySelector('#npn').focus()};
+  s.querySelector('#ncx').onclick=e=>{const b=e.target.closest('[data-ncx]');if(!b)return;
+    s.querySelectorAll('#ncx button').forEach(x=>x.classList.remove('on'));b.classList.add('on');ncx=b.dataset.ncx};
+  if(isNew){s.querySelector('#tcx').onclick=closeSheet}
+  else{
+    s.querySelector('#addsit').onclick=()=>s.querySelector('#sits').insertAdjacentHTML('beforeend',sitRow(null));
+    s.querySelector('#sits').onclick=e=>{const b=e.target.closest('[data-delsit]');if(!b)return;
+      const row=b.closest('.sr');if(row.dataset.sid&&!confirm('Remove this sitting?'))return;
+      row.dataset.del='1';row.hidden=true};
+    s.querySelector('#tx').onclick=async()=>{if(!confirm('Delete this task and its sittings?'))return;
+      if(fail(await SB.from('pm_tasks').delete().eq('id',t.id)))return;closeSheet();await load();render()};
+    const re=s.querySelector('#tre');if(re)re.onclick=async()=>{
+      if(fail(await SB.from('pm_tasks').update({status:'paused',done:false,finished_at:null}).eq('id',t.id)))return;
+      closeSheet();await load();render()};
+  }
   s.querySelector('#tf').onsubmit=async e=>{e.preventDefault();
-    const rows=[...s.querySelectorAll('.sr')],ops=[];
-    for(const r of rows){
-      const sid=r.dataset.sid,a=r.querySelector('.ss').value,b=r.querySelector('.se').value,del=r.dataset.del==='1';
-      if(del){if(sid)ops.push(SB.from('pm_sittings').delete().eq('id',sid));continue}
-      if(!a&&!b&&!sid)continue;
-      const orig=sid?sittings.find(x=>x.id===sid):null,running=orig&&!orig.ended_at;
-      if(!a||(!b&&!running)){alert('Each sitting needs a start and an end time.');return}
-      const st=new Date(a),en=b?new Date(b):null;
-      if(en&&en<=st){alert('A sitting must end after it starts.');return}
-      const row={started_at:st.toISOString(),ended_at:en?en.toISOString():null};
-      if(sid){if(running)delete row.ended_at;ops.push(SB.from('pm_sittings').update(row).eq('id',sid))}
-      else ops.push(SB.from('pm_sittings').insert({task_id:t.id,...row}));
+    const ops=[];
+    if(!isNew){
+      for(const r of s.querySelectorAll('.sr')){
+        const sid=r.dataset.sid,a=r.querySelector('.ss').value,b=r.querySelector('.se').value,del=r.dataset.del==='1';
+        if(del){if(sid)ops.push(SB.from('pm_sittings').delete().eq('id',sid));continue}
+        if(!a&&!b&&!sid)continue;
+        const orig=sid?sittings.find(x=>x.id===sid):null,running=orig&&!orig.ended_at;
+        if(!a||(!b&&!running)){alert('Each sitting needs a start and an end time.');return}
+        const st=new Date(a),en=b?new Date(b):null;
+        if(en&&en<=st){alert('A sitting must end after it starts.');return}
+        const row={started_at:st.toISOString(),ended_at:en?en.toISOString():null};
+        if(sid){if(running)delete row.ended_at;ops.push(SB.from('pm_sittings').update(row).eq('id',sid))}
+        else ops.push(SB.from('pm_sittings').insert({task_id:t.id,...row}));
+      }
+    }
+    const title=s.querySelector('#tt').value.trim();if(!title)return;
+    let projId=s.querySelector('#tp').value||null;
+    if(projId==='__new'){
+      const pn=s.querySelector('#npn').value.trim();
+      if(!pn){alert('Type the new project name.');return}
+      const ex=projects.find(x=>x.name.toLowerCase()===pn.toLowerCase());
+      if(ex)projId=ex.id;
+      else{const r=await SB.from('pm_projects').insert({name:pn,complexity:ncx}).select().single();if(fail(r))return;projId=r.data.id}
     }
     let pid=s.querySelector('#te').value||null;
     const nn=s.querySelector('#tnp').value.trim();
     if(nn){const ex=people.find(x=>x.name.toLowerCase()===nn.toLowerCase());
       if(ex)pid=ex.id;else{const r=await SB.from('pm_people').insert({name:nn}).select().single();if(fail(r))return;pid=r.data.id}}
     const al=s.querySelector('#ta').value;
-    const row={title:s.querySelector('#tt').value.trim(),project_id:s.querySelector('#tp').value||null,category_id:s.querySelector('#tc').value||null,person_id:pid,allotted:al===''?null:q(+al)};
-    if(!row.title)return;
+    const row={title,project_id:projId,category_id:s.querySelector('#tc').value||null,person_id:pid,allotted:al===''?null:q(+al)};
     for(const o of ops)if(fail(await o))return;
-    if(fail(await SB.from('pm_tasks').update(row).eq('id',t.id)))return;
+    const r=isNew?await SB.from('pm_tasks').insert(row):await SB.from('pm_tasks').update(row).eq('id',t.id);
+    if(fail(r))return;
     closeSheet();await load();render()};
+  if(isNew)setTimeout(()=>s.querySelector('#tt').focus(),50);
 }
 
 /* ---------- Analyse ---------- */
+const CW={simple:1,normal:1.5,complex:2};            // complexity weight
+function personScores(stat){
+  const by={};let skipped=0;
+  stat.filter(x=>x.t.status==='done'&&x.t.person_id).forEach(x=>{
+    const p=projects.find(p=>p.id===x.t.project_id);
+    if(!p||!p.rating){skipped++;return}
+    const taken=x.c.total,size=x.al!=null&&x.al>0?x.al:taken;
+    if(!(size>0))return;
+    const eff=x.al!=null&&x.al>0&&taken>0?Math.min(1.5,Math.max(.5,x.al/taken)):1;
+    const credit=size*CW[p.complexity||'normal']*(p.rating/3)*eff;
+    const o=by[x.t.person_id]||(by[x.t.person_id]={id:x.t.person_id,score:0,n:0});
+    o.score+=credit;o.n++;
+  });
+  const arr=Object.values(by).filter(o=>o.score>0).sort((a,b)=>b.score-a.score);
+  const min=arr.length?arr[arr.length-1].score:1;
+  arr.forEach(o=>o.x=o.score/min);
+  return {arr,skipped};
+}
+function cline(name,frac,dot,right){
+  return `<div class="cl"><span class="cn">${esc(name)}</span><div class="lane"><div class="base"></div><div class="cbar" style="width:${Math.max(.8,frac*100)}%"></div><i class="dot" style="left:${Math.max(.8,frac*100)}%;background:${dot}"></i></div><span class="cv">${right}</span></div>`;
+}
 function viewAnalyse(){
   const stat=tasks.map(t=>({t,...taskState(t)}));
-  const hrs=st=>st.reduce((s,x)=>s+x.c.total,0);
-  const inP=anProject?(anProject==='__none'?stat.filter(x=>!x.t.project_id):stat.filter(x=>x.t.project_id===anProject)):stat;
-  const catRows=[...cats.map(c=>({id:c.id,name:c.name})),{id:null,name:'No category'}].map(c=>{
-    const ts=inP.filter(x=>(x.t.category_id||null)===c.id);
-    return {name:c.name,n:ts.length,taken:hrs(ts),allot:ts.reduce((s,x)=>s+(x.al||0),0),hasAl:ts.some(x=>x.al!=null)}}).filter(r=>r.n);
-  const totT=catRows.reduce((s,r)=>s+r.taken,0),totA=catRows.reduce((s,r)=>s+r.allot,0);
-  const diff=(t,a,h)=>h?`<span class="${t>a?'over':t<a?'under':''}">${t>a?'+':''}${fmt(t-a)}</span>`:'';
-  const projRows=[...projects].reverse().map(p=>{
-    let st='';for(let n=1;n<=5;n++)st+=`<span data-act="rate" data-id="${p.id}" data-n="${n}">${n<=(p.rating||0)?'★':'☆'}</span>`;
-    const ts=stat.filter(x=>x.t.project_id===p.id);
-    return `<tr><td>${esc(p.name)}</td><td class="r">${ts.length}</td><td class="r">${fmt(hrs(ts))}</td><td class="r"><span class="stars">${st}</span></td></tr>`}).join('');
+  if(!projects.find(p=>p.id===anProject))anProject=projects.length?projects[projects.length-1].id:'';
+  const proj=projects.find(p=>p.id===anProject);
+  let html='';
+  if(!proj)html='<div class="empty" style="padding:30px 0;text-align:center">No projects yet. Add a task with a new project in Pending.</div>';
+  else{
+    const ts=stat.filter(x=>x.t.project_id===proj.id);
+    const rows=[...cats.map(c=>({id:c.id,name:c.name})),{id:null,name:'No category'}].map(c=>{
+      const g=ts.filter(x=>(x.t.category_id||null)===c.id);
+      return {name:c.name,taken:g.reduce((s,x)=>s+x.c.total,0),allot:g.reduce((s,x)=>s+(x.al||0),0),hasAl:g.some(x=>x.al!=null)}}).filter(r=>r.taken>0);
+    const total=rows.reduce((s,r)=>s+r.taken,0),mx=Math.max(0,...rows.map(r=>r.taken));
+    let st='';for(let n=1;n<=5;n++)st+=`<span data-n="${n}">${n<=(proj.rating||0)?'★':'☆'}</span>`;
+    html=`<div class="rate"><span class="sub">Project quality</span><span class="stars" id="stars">${st}</span></div>
+      ${rows.length?rows.map(r=>cline(r.name,r.taken/mx,r.hasAl&&r.taken>r.allot?'var(--bad)':'var(--ink)',`${fmt(r.taken)}h <b>${Math.round(r.taken/total*100)}%</b>`)).join('')
+        :'<div class="empty">No time logged on this project yet.</div>'}
+      ${rows.length?`<div class="ctot">Total ${fmt(total)}h</div>`:''}`;
+  }
+  const ps=personScores(stat);
+  const pmax=ps.arr.length?ps.arr[0].x:1;
+  const who=ps.arr.length
+    ?ps.arr.map(o=>cline(peName(o.id)||'?',o.x/pmax,'var(--ink)',`<b>${o.x.toFixed(1)}x</b>`)).join('')+
+      `<div class="note" style="margin-top:6px">Lowest = 1x. Counts finished tasks in rated projects, using complexity, allotted vs taken time, and the quality stars.</div>`
+    :'<div class="empty">Nothing to compare yet. Finish tasks that have a person, and rate their project.</div>';
   $('#main').innerHTML=`
-  <table class="t"><tr><th>Tasks</th><th class="r"></th></tr>
-    <tr><td>Pending</td><td class="r">${tasks.filter(t=>t.status==='pending').length}</td></tr>
-    <tr><td>In progress</td><td class="r">${tasks.filter(t=>t.status==='active'||t.status==='paused').length}</td></tr>
-    <tr><td>Done</td><td class="r">${tasks.filter(t=>t.status==='done').length}</td></tr>
-    <tr><td>Total hours</td><td class="r">${fmt(hrs(stat))}</td></tr></table>
-  <h2 class="sec">Time by category</h2>
-  <select id="ap" style="margin-bottom:8px"><option value="">All projects</option><option value="__none" ${anProject==='__none'?'selected':''}>No project</option>${projects.map(p=>`<option value="${p.id}" ${anProject===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
-  <table class="t"><tr><th>Category</th><th class="r">Tasks</th><th class="r">Allotted</th><th class="r">Taken</th><th class="r"></th></tr>
-    ${catRows.map(r=>`<tr><td>${esc(r.name)}</td><td class="r">${r.n}</td><td class="r">${r.hasAl?fmt(r.allot):'–'}</td><td class="r">${fmt(r.taken)}</td><td class="r">${diff(r.taken,r.allot,r.hasAl)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">No tasks yet.</td></tr>'}
-    <tr class="tot"><td>Total</td><td class="r">${catRows.reduce((s,r)=>s+r.n,0)}</td><td class="r">${totA?fmt(totA):'–'}</td><td class="r">${fmt(totT)}</td><td></td></tr></table>
-  <h2 class="sec">Projects</h2>
-  <table class="t"><tr><th>Project</th><th class="r">Tasks</th><th class="r">Hours</th><th class="r">Rating</th></tr>${projRows||'<tr><td colspan="4" class="empty">Add projects in Settings.</td></tr>'}</table>
-  <h2 class="sec">Graphs</h2>
-  <div class="cbox"><h4>Hours by category (selected project)</h4><div><canvas id="g1"></canvas></div></div>
-  <div class="cbox"><h4>Hours per project</h4><div><canvas id="g2"></canvas></div></div>
-  <div class="cbox"><h4>Hours by person</h4><div><canvas id="g3"></canvas></div></div>
-  <div class="cbox"><h4>Average hours per task, by project complexity</h4><div><canvas id="g4"></canvas></div></div>`;
+  <select id="ap" style="margin-bottom:8px">${projects.length?[...projects].reverse().map(p=>`<option value="${p.id}" ${anProject===p.id?'selected':''}>${esc(p.name)} · ${CX[p.complexity]}</option>`).join(''):'<option>No projects</option>'}</select>
+  ${html}
+  <h2 class="sec" style="margin-top:20px">Who is doing more work</h2>${who}
+  ${ps.skipped?`<div class="note">${ps.skipped} finished task${ps.skipped>1?'s':''} not counted yet (project not rated).</div>`:''}`;
   $('#ap').onchange=e=>{anProject=e.target.value;render()};
-  document.querySelectorAll('[data-act=rate]').forEach(sp=>sp.onclick=async()=>{
-    const p=projects.find(x=>x.id===sp.dataset.id),n=+sp.dataset.n;
-    if(fail(await SB.from('pm_projects').update({rating:p.rating===n?null:n}).eq('id',p.id)))return;
-    await load();render()});
-  const css=getComputedStyle(document.body),ink=css.getPropertyValue('--ink').trim(),mut=css.getPropertyValue('--mut').trim(),ln=css.getPropertyValue('--line').trim();
-  const mk=(id,labels,data)=>{const el=document.getElementById(id);if(!el)return;
-    charts.push(new Chart(el,{type:'bar',data:{labels,datasets:[{data,backgroundColor:ink,borderRadius:2,borderWidth:0}]},
-      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
-      scales:{x:{ticks:{color:mut},grid:{display:false}},y:{beginAtZero:true,ticks:{color:mut},grid:{color:ln}}}}}))};
-  mk('g1',catRows.map(r=>r.name),catRows.map(r=>+r.taken.toFixed(2)));
-  mk('g2',projects.map(p=>p.name.length>12?p.name.slice(0,11)+'…':p.name),projects.map(p=>+hrs(stat.filter(x=>x.t.project_id===p.id)).toFixed(2)));
-  const pe=[...people.map(p=>[p.name,p.id]),['(nobody)',null]];
-  mk('g3',pe.map(x=>x[0]),pe.map(x=>+hrs(stat.filter(s=>(s.t.person_id||null)===x[1])).toFixed(2)));
-  const cxv=['simple','normal','complex'].map(k=>{const ts=stat.filter(x=>x.t.project_id&&projects.find(p=>p.id===x.t.project_id)?.complexity===k);return ts.length?+(hrs(ts)/ts.length).toFixed(2):0});
-  mk('g4',['Simple','Normal','Complex'],cxv);
+  const stars=$('#stars');
+  if(stars)stars.onclick=async e=>{const sp=e.target.closest('[data-n]');if(!sp)return;const n=+sp.dataset.n;
+    if(fail(await SB.from('pm_projects').update({rating:proj.rating===n?null:n}).eq('id',proj.id)))return;await load();render()};
 }
 
 /* ---------- Settings ---------- */
@@ -528,6 +559,7 @@ $('#main').addEventListener('click',async e=>{
   else if(act==='resume')startTask(id);
   else if(act==='startask'){e.stopPropagation();startSheet(tasks.find(x=>x.id===id))}
   else if(act==='edittask')taskSheet(tasks.find(x=>x.id===id));
+  else if(act==='addtask')taskSheet(null);
 });
 
 boot();
