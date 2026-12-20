@@ -403,7 +403,12 @@ async function endRunning(taskId,newStatus){
   return true;
 }
 async function startTask(id,allotted){
-  for(const s of sittings.filter(s=>!s.ended_at&&s.task_id!==id))if(!await endRunning(s.task_id,'paused'))return;
+  // one task at a time per person (tasks with no person share one slot); different people can run together
+  const me=tasks.find(x=>x.id===id);const who=me?me.person_id||null:null;
+  for(const s of sittings.filter(s=>!s.ended_at&&s.task_id!==id)){
+    const o=tasks.find(x=>x.id===s.task_id);
+    if(o&&(o.person_id||null)===who&&!await endRunning(s.task_id,'paused'))return;
+  }
   const upd={status:'active',done:false,finished_at:null};
   if(allotted!==undefined)upd.allotted=allotted;
   if(fail(await SB.from('pm_tasks').update(upd).eq('id',id)))return;
