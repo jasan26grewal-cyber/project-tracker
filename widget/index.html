@@ -6,8 +6,13 @@
 :root{--ink:#111;--bg:#fff;--line:#d9d9d9;--mute:#777;--ok:#4f9a6b;--bad:#c25555}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
+body{border:1px solid #111}
 body{font:300 14px/1.35 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column}
-header{padding:10px;border-bottom:1px solid var(--line)}
+header{padding:6px 8px;border-bottom:1px solid var(--line);display:flex;gap:6px;align-items:center;-webkit-app-region:drag}
+header select,header button{-webkit-app-region:no-drag}
+header select{flex:1;width:auto;min-width:0}
+header button.ic{padding:4px 8px;font-size:13px;line-height:1}
+header button.on{background:var(--ink);color:var(--bg)}
 select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--ink);border-radius:4px;padding:5px 10px;cursor:pointer}
 select{width:100%;padding:7px}
 button.pri{background:var(--ink);color:var(--bg)}
@@ -26,7 +31,7 @@ main{flex:1;overflow:auto;padding:0 10px}
 #undo button{background:var(--ink);color:var(--bg);border-color:var(--bg);padding:2px 10px}
 #err{color:var(--bad);font-size:12px;padding:0 10px 6px;min-height:0}
 </style></head><body>
-<header><select id="who"><option value="">Choose your name…</option></select></header>
+<header><select id="who"><option value="">Choose your name…</option></select><button class="ic" id="pin" title="Keep on top of other windows">Pin</button><button class="ic" id="hide" title="Hide to tray">✕</button></header>
 <main id="list"><div class="empty">Choose your name above.</div></main>
 <div id="err"></div>
 <div id="undo"><span id="ut"></span><button id="ub">Undo</button></div>
@@ -89,5 +94,7 @@ $('#who').onchange=()=>{tasks=[];hideUndo();draw();refresh()};
     $('#who').insertAdjacentHTML('beforeend',ppl.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join(''));
   }catch(e){$('#err').textContent='Cannot reach the server: '+e.message}
 })();
+if(window.widget){$('#hide').onclick=()=>widget.hide();$('#pin').onclick=()=>widget.togglePin();widget.onPinned(v=>$('#pin').classList.toggle('on',v))}
+else{$('#hide').style.display=$('#pin').style.display='none'}
 setInterval(paintClocks,1000);setInterval(refresh,10000);
 </script></body></html>

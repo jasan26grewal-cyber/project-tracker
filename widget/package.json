@@ -9,7 +9,7 @@
   "build": {
     "appId": "com.studio.teamwidget",
     "productName": "Team Widget",
-    "files": ["main.js", "index.html", "icon.png"],
+    "files": ["main.js", "preload.js", "index.html", "icon.png"],
     "win": { "target": "portable", "icon": "icon.png", "signAndEditExecutable": false },
     "portable": { "artifactName": "Team-Widget.exe" }
   },
