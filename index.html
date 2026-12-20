@@ -57,7 +57,7 @@ nav button.on{background:var(--ink);color:var(--bg)}
 .base{position:absolute;left:0;right:0;top:7px;height:1px;background:var(--line)}
 .tick{position:absolute;top:4px;width:1px;height:7px;background:var(--line)}
 .sg{position:absolute;top:5.5px;height:3px;background:var(--ink);border-radius:2px;min-width:3px}
-.hr{width:34px;text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
+.hr{width:52px;text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
 .sit{font-size:11px;color:var(--mut);margin:0 0 0 72px;overflow-wrap:anywhere}
 .btns{display:flex;gap:6px;margin-top:8px}
 .btns button{flex:1;padding:6px}
@@ -170,6 +170,8 @@ const q=x=>Math.round(x*4)/4;                       // round to 15 minutes
 const fmt=x=>String(+(+x).toFixed(2));
 const hm=x=>{const m=Math.round(x*60),h=Math.floor(m/60),r=m%60;return (h?h+'h ':'')+(r?r+'m':(h?'':'0m'))};
 const has=v=>v!=null&&v!=='';
+const fd=h=>{const m=Math.round(h*60);if(h>0&&m===0)return '<1m';if(m===0)return '0m';const a=Math.floor(m/60),b=m%60;return (a?a+'h':'')+(a&&b?' ':'')+(b?b+'m':'')};
+const mins=h=>Math.round(h*60);
 const fail=r=>{if(r.error){alert(r.error.message);return true}return false};
 const T12=d=>d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true});
 const DLAB=d=>d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',','');
@@ -226,7 +228,7 @@ function calc(t){
   });
   const days=Object.values(groups).sort((a,b)=>a.key<b.key?-1:1).map(g=>{
     const first=g.pieces[0].s,d0=new Date(first.getFullYear(),first.getMonth(),first.getDate());
-    return {...g,date:d0,hours:q(g.ms/3600000)}});
+    return {...g,date:d0,hours:g.ms/3600000}});
   const total=days.reduce((s,d)=>s+d.hours,0);
   return {days,total,closedMs,runStart};
 }
@@ -234,8 +236,8 @@ function taskState(t){
   const c=calc(t),al=has(t.allotted)?+t.allotted:null;
   let dot='';
   if(al!=null){
-    if(c.total>al)dot='var(--bad)';
-    else if(t.status==='done')dot=c.total<al?'var(--ok)':'var(--ink)';
+    if(mins(c.total)>mins(al))dot='var(--bad)';
+    else if(t.status==='done')dot=mins(c.total)<mins(al)?'var(--ok)':'var(--ink)';
   }
   return {c,al,dot};
 }
@@ -261,14 +263,14 @@ function dayRow(d){
     txt.push(`${T12(p.s)} – ${p.e.getTime()===new Date(d.date.getFullYear(),d.date.getMonth(),d.date.getDate()+1).getTime()?'12:00 AM':T12(p.e)}`);
   });
   const ticks=[0,33.333,66.667,100].map(x=>`<i class="tick" style="left:${x}%"></i>`).join('');
-  return `<div class="dy"><div class="dr"><span class="dn">${DLAB(d.date)}</span><div class="lane"><div class="base"></div>${ticks}${segs}</div><span class="hr">${fmt(d.hours)}</span></div><div class="sit">${txt.join(' · ')}</div></div>`;
+  return `<div class="dy"><div class="dr"><span class="dn">${DLAB(d.date)}</span><div class="lane"><div class="base"></div>${ticks}${segs}</div><span class="hr">${fd(d.hours)}</span></div><div class="sit">${txt.join(' · ')}</div></div>`;
 }
 function taskMeta(t){return [pName(t.project_id),cName(t.category_id),peName(t.person_id)].filter(Boolean).map(esc).join(' · ')}
 function taskCard(t){
   const {c,al,dot}=taskState(t);
   const run=t.status==='active';
   const clk=run?`<span class="clk" data-clk="${t.id}" data-base="${c.closedMs}" data-run="${c.runStart?c.runStart.getTime():Date.now()}">${clock(c.closedMs+(c.runStart?Date.now()-c.runStart.getTime():0))}</span>`:'<span class="clk p">Paused</span>';
-  const tl=`<div class="tl">${dot?`<i class="dt" style="background:${dot}"></i>`:(al!=null?'<i class="dt hollow"></i>':'')}<span>${fmt(c.total)}${al!=null?' / '+fmt(al):''}h${al!=null?' <span class="sub">taken / allotted</span>':''}</span></div>`;
+  const tl=`<div class="tl">${dot?`<i class="dt" style="background:${dot}"></i>`:(al!=null?'<i class="dt hollow"></i>':'')}<span>${fd(c.total)}${al!=null?' / '+fd(al):''}${al!=null?' <span class="sub">taken / allotted</span>':''}</span></div>`;
   return `<section class="card"><div class="hd"><div class="nm"><h3>${esc(t.title)}</h3><div class="sub">${taskMeta(t)||'no project yet'}</div>${tl}</div>${clk}</div>
     ${c.days.map(dayRow).join('')||'<div class="empty">No sittings yet.</div>'}
     <div class="btns">${run
@@ -321,7 +323,7 @@ function viewPending(){
     const m=taskMeta(t);
     return `<div class="tk ${t.status==='done'?'done':''}" data-act="edittask" data-id="${t.id}">
       <div class="tx"><div class="tn">${esc(t.title)}</div><div class="tm">${m||'not sorted yet'}</div></div>
-      ${t.status==='done'?`<span class="rt">${fmt(calc(t).total)}h</span>`:`<button class="pri" data-act="startask" data-id="${t.id}">Start</button>`}</div>`}).join('');
+      ${t.status==='done'?`<span class="rt">${fd(calc(t).total)}</span>`:`<button class="pri" data-act="startask" data-id="${t.id}">Start</button>`}</div>`}).join('');
   $('#main').innerHTML=`
   <button class="pri" data-act="addtask" style="width:100%;padding:10px;margin-bottom:8px">+ Add task</button>
   <div class="chips">${[['pending','Pending'],['done','Done']].map(([k,v])=>`<button data-st="${k}" class="${tf.status===k?'on':''}">${v}</button>`).join('')}</div>
@@ -454,55 +456,61 @@ function taskSheet(t){
 /* ---------- Analyse ---------- */
 const CW={simple:1,normal:1.5,complex:2};            // complexity weight
 function personScores(stat){
-  const by={};let skipped=0;
+  const by={};let neutral=0;
   stat.filter(x=>x.t.status==='done'&&x.t.person_id).forEach(x=>{
     const p=projects.find(p=>p.id===x.t.project_id);
-    if(!p||!p.rating){skipped++;return}
-    const taken=x.c.total,size=x.al!=null&&x.al>0?x.al:taken;
-    if(!(size>0))return;
-    const eff=x.al!=null&&x.al>0&&taken>0?Math.min(1.5,Math.max(.5,x.al/taken)):1;
-    const credit=size*CW[p.complexity||'normal']*(p.rating/3)*eff;
+    if(!p||!p.rating)neutral++;
+    const cw=CW[(p&&p.complexity)||'normal']||1.5,qf=((p&&p.rating)||3)/3;      // missing project/rating = neutral
+    const taken=x.c.total,al=x.al!=null&&x.al>0?x.al:null;
+    const size=Math.max(.25,al!=null?al:taken);                                // at least 15 minutes of credit
+    const eff=al!=null&&taken>0?Math.min(1.5,Math.max(.5,al/taken)):1;         // faster = more, slower = less
     const o=by[x.t.person_id]||(by[x.t.person_id]={id:x.t.person_id,score:0,n:0});
-    o.score+=credit;o.n++;
+    o.score+=size*cw*qf*eff;o.n++;
   });
-  const arr=Object.values(by).filter(o=>o.score>0).sort((a,b)=>b.score-a.score);
+  const arr=Object.values(by).sort((a,b)=>b.score-a.score);
   const min=arr.length?arr[arr.length-1].score:1;
   arr.forEach(o=>o.x=o.score/min);
-  return {arr,skipped};
+  return {arr,neutral};
 }
 function cline(name,frac,dot,right){
-  return `<div class="cl"><span class="cn">${esc(name)}</span><div class="lane"><div class="base"></div><div class="cbar" style="width:${Math.max(.8,frac*100)}%"></div><i class="dot" style="left:${Math.max(.8,frac*100)}%;background:${dot}"></i></div><span class="cv">${right}</span></div>`;
+  const f=Math.max(.8,Math.min(100,(isFinite(frac)?frac:0)*100));
+  return `<div class="cl"><span class="cn">${esc(name)}</span><div class="lane"><div class="base"></div><div class="cbar" style="width:${f}%"></div><i class="dot" style="left:${f}%;background:${dot}"></i></div><span class="cv">${right}</span></div>`;
 }
 function viewAnalyse(){
   const stat=tasks.map(t=>({t,...taskState(t)}));
-  if(!projects.find(p=>p.id===anProject))anProject=projects.length?projects[projects.length-1].id:'';
+  const valid=v=>v==='__none'||projects.some(p=>p.id===v);
+  if(!anProject||!valid(anProject)){
+    const withTasks=[...projects].reverse().find(p=>tasks.some(t=>t.project_id===p.id));
+    anProject=withTasks?withTasks.id:(projects.length?projects[projects.length-1].id:(tasks.length?'__none':''));
+  }
   const proj=projects.find(p=>p.id===anProject);
+  const ts=anProject==='__none'?stat.filter(x=>!x.t.project_id):stat.filter(x=>x.t.project_id===anProject);
   let html='';
-  if(!proj)html='<div class="empty" style="padding:30px 0;text-align:center">No projects yet. Add a task with a new project in Pending.</div>';
+  if(!anProject)html='<div class="empty" style="padding:20px 0">No projects or tasks yet.</div>';
   else{
-    const ts=stat.filter(x=>x.t.project_id===proj.id);
     const rows=[...cats.map(c=>({id:c.id,name:c.name})),{id:null,name:'No category'}].map(c=>{
       const g=ts.filter(x=>(x.t.category_id||null)===c.id);
-      return {name:c.name,taken:g.reduce((s,x)=>s+x.c.total,0),allot:g.reduce((s,x)=>s+(x.al||0),0),hasAl:g.some(x=>x.al!=null)}}).filter(r=>r.taken>0);
-    const total=rows.reduce((s,r)=>s+r.taken,0),mx=Math.max(0,...rows.map(r=>r.taken));
-    let st='';for(let n=1;n<=5;n++)st+=`<span data-n="${n}">${n<=(proj.rating||0)?'★':'☆'}</span>`;
-    html=`<div class="rate"><span class="sub">Project quality</span><span class="stars" id="stars">${st}</span></div>
-      ${rows.length?rows.map(r=>cline(r.name,r.taken/mx,r.hasAl&&r.taken>r.allot?'var(--bad)':'var(--ink)',`${fmt(r.taken)}h <b>${Math.round(r.taken/total*100)}%</b>`)).join('')
-        :'<div class="empty">No time logged on this project yet.</div>'}
-      ${rows.length?`<div class="ctot">Total ${fmt(total)}h</div>`:''}`;
+      return {n:g.length,name:c.name,taken:g.reduce((s,x)=>s+x.c.total,0),allot:g.reduce((s,x)=>s+(x.al||0),0),hasAl:g.some(x=>x.al!=null)}}).filter(r=>r.n);
+    const total=rows.reduce((s,r)=>s+r.taken,0),mx=Math.max(0,...rows.map(r=>r.taken))||1;
+    let st='';for(let n=1;n<=5;n++)st+=`<span data-n="${n}">${n<=((proj&&proj.rating)||0)?'★':'☆'}</span>`;
+    html=`${proj?`<div class="rate"><span class="sub">Project quality</span><span class="stars" id="stars">${st}</span></div>`:''}
+      ${rows.length?rows.map(r=>cline(r.name,r.taken/mx,r.hasAl&&mins(r.taken)>mins(r.allot)?'var(--bad)':'var(--ink)',`${fd(r.taken)} <b>${total>0?Math.round(r.taken/total*100):0}%</b>`)).join('')
+        :'<div class="empty">No tasks in this project yet.</div>'}
+      ${rows.length?`<div class="ctot">Total ${fd(total)}</div>`:''}`;
   }
   const ps=personScores(stat);
   const pmax=ps.arr.length?ps.arr[0].x:1;
   const who=ps.arr.length
-    ?ps.arr.map(o=>cline(peName(o.id)||'?',o.x/pmax,'var(--ink)',`<b>${o.x.toFixed(1)}x</b>`)).join('')+
-      `<div class="note" style="margin-top:6px">Lowest = 1x. Counts finished tasks in rated projects, using complexity, allotted vs taken time, and the quality stars.</div>`
-    :'<div class="empty">Nothing to compare yet. Finish tasks that have a person, and rate their project.</div>';
+    ?ps.arr.map(o=>cline(peName(o.id)||'?',o.x/pmax,'var(--ink)',`<b>${o.x>=99?'99x+':o.x.toFixed(1)+'x'}</b>`)).join('')+
+      `<div class="note" style="margin-top:6px">Lowest = 1x. Uses finished tasks, project complexity, allotted vs taken time, and the quality stars.${ps.neutral?` ${ps.neutral} task${ps.neutral>1?'s':''} had no project rating, counted as 3 stars.`:''}</div>`
+    :'<div class="empty">Nothing to compare yet. Finish a task that has a person assigned.</div>';
+  const opts=[...projects].reverse().map(p=>`<option value="${p.id}" ${anProject===p.id?'selected':''}>${esc(p.name)} · ${CX[p.complexity]||''}</option>`).join('')+
+    (tasks.some(t=>!t.project_id)?`<option value="__none" ${anProject==='__none'?'selected':''}>No project</option>`:'');
   $('#main').innerHTML=`
-  <select id="ap" style="margin-bottom:8px">${projects.length?[...projects].reverse().map(p=>`<option value="${p.id}" ${anProject===p.id?'selected':''}>${esc(p.name)} · ${CX[p.complexity]}</option>`).join(''):'<option>No projects</option>'}</select>
+  ${opts?`<select id="ap" style="margin-bottom:8px">${opts}</select>`:''}
   ${html}
-  <h2 class="sec" style="margin-top:20px">Who is doing more work</h2>${who}
-  ${ps.skipped?`<div class="note">${ps.skipped} finished task${ps.skipped>1?'s':''} not counted yet (project not rated).</div>`:''}`;
-  $('#ap').onchange=e=>{anProject=e.target.value;render()};
+  <h2 class="sec" style="margin-top:20px">Who is doing more work</h2>${who}`;
+  const ap=$('#ap');if(ap)ap.onchange=e=>{anProject=e.target.value;render()};
   const stars=$('#stars');
   if(stars)stars.onclick=async e=>{const sp=e.target.closest('[data-n]');if(!sp)return;const n=+sp.dataset.n;
     if(fail(await SB.from('pm_projects').update({rating:proj.rating===n?null:n}).eq('id',proj.id)))return;await load();render()};
