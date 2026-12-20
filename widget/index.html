@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src https://okixvgnmskbyjdlnqszm.supabase.co">
+<title>Team Widget</title>
+<style>
+:root{--ink:#111;--bg:#fff;--line:#d9d9d9;--mute:#777;--ok:#4f9a6b;--bad:#c25555}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:300 14px/1.35 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column}
+header{padding:10px;border-bottom:1px solid var(--line)}
+select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--ink);border-radius:4px;padding:5px 10px;cursor:pointer}
+select{width:100%;padding:7px}
+button.pri{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.4;cursor:default}
+main{flex:1;overflow:auto;padding:0 10px}
+.t{padding:10px 0;border-bottom:1px solid var(--line)}
+.tn{font-weight:400;word-break:break-word}
+.tm{color:var(--mute);font-size:12px;margin:1px 0 6px}
+.row{display:flex;align-items:center;gap:6px}
+.clock{flex:1;font-variant-numeric:tabular-nums;font-size:13px;color:var(--mute)}
+.clock.run{color:var(--ok);font-weight:400}
+.clock.over{color:var(--bad)}
+.empty{color:var(--mute);text-align:center;padding:36px 0}
+#undo{display:none;align-items:center;gap:10px;background:var(--ink);color:var(--bg);padding:9px 12px;font-size:13px}
+#undo.show{display:flex}#undo span{flex:1}
+#undo button{background:var(--ink);color:var(--bg);border-color:var(--bg);padding:2px 10px}
+#err{color:var(--bad);font-size:12px;padding:0 10px 6px;min-height:0}
+</style></head><body>
+<header><select id="who"><option value="">Choose your name…</option></select></header>
+<main id="list"><div class="empty">Choose your name above.</div></main>
+<div id="err"></div>
+<div id="undo"><span id="ut"></span><button id="ub">Undo</button></div>
+<script>
+const URL_='https://okixvgnmskbyjdlnqszm.supabase.co',KEY='sb_publishable_y65GjsJGDkQ-13BEH7h6fQ_OywMAEYm';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function rpc(fn,args){
+  const r=await fetch(`${URL_}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
+  if(!r.ok)throw new Error((await r.json().catch(()=>({}))).message||('Error '+r.status));
+  const t=await r.text();return t?JSON.parse(t):null;
+}
+let tasks=[],fetchedAt=0,busy=false,undoT=null,undoId=null;
+const fmt=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return `${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`};
+const secs=t=>t.worked_sec+(t.run_started?(Date.now()-fetchedAt)/1000:0);
+function paintClocks(){document.querySelectorAll('[data-clk]').forEach(e=>{
+  const t=tasks.find(x=>x.id===e.dataset.clk);if(!t)return;
+  const s=secs(t);e.textContent=fmt(s)+(t.allotted?`  /  ${fmt(t.allotted*3600)}`:'');
+  e.classList.toggle('over',!!t.allotted&&s>t.allotted*3600)})}
+function draw(){
+  const L=$('#list');
+  if(!$('#who').value){L.innerHTML='<div class="empty">Choose your name above.</div>';return}
+  L.innerHTML=tasks.length?tasks.map(t=>{
+    const run=t.status==='active',meta=[t.project,t.category].filter(Boolean).join(' · ');
+    return `<div class="t"><div class="tn">${esc(t.title)}</div><div class="tm">${esc(meta)||'&nbsp;'}</div>
+    <div class="row"><span class="clock ${run?'run':''}" data-clk="${t.id}"></span>
+    ${run?`<button data-a="pause" data-id="${t.id}">Pause</button>`:`<button class="pri" data-a="start" data-id="${t.id}">${t.worked_sec?'Resume':'Start'}</button>`}
+    <button data-a="done" data-id="${t.id}">Complete</button></div></div>`}).join(''):'<div class="empty">No tasks for you right now.</div>';
+  paintClocks();
+}
+async function refresh(){
+  const p=$('#who').value;if(!p||busy)return;
+  try{const d=await rpc('widget_tasks',{p});if($('#who').value!==p)return;tasks=d;fetchedAt=Date.now();$('#err').textContent='';draw()}
+  catch(e){$('#err').textContent='Offline or error: '+e.message}
+}
+async function act(a,id){
+  busy=true;
+  try{
+    if(a==='start')await rpc('widget_start',{t:id});
+    else if(a==='pause')await rpc('widget_pause',{t:id});
+    else if(a==='done'){
+      const t=tasks.find(x=>x.id===id);await rpc('widget_complete',{t:id});
+      tasks=tasks.filter(x=>x.id!==id);draw();showUndo(id,t&&t.title);
+    }
+    $('#err').textContent='';
+  }catch(e){$('#err').textContent=e.message}
+  busy=false;await refresh();
+}
+function showUndo(id,title){
+  undoId=id;$('#ut').textContent='Completed: '+(title||'task');$('#undo').classList.add('show');
+  clearTimeout(undoT);undoT=setTimeout(hideUndo,6000);
+}
+function hideUndo(){$('#undo').classList.remove('show');undoId=null}
+$('#ub').onclick=async()=>{const id=undoId;if(!id)return;hideUndo();
+  try{await rpc('widget_undo',{t:id})}catch(e){$('#err').textContent=e.message}await refresh()};
+$('#list').onclick=e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled){b.disabled=true;act(b.dataset.a,b.dataset.id)}};
+$('#who').onchange=()=>{tasks=[];hideUndo();draw();refresh()};
+(async()=>{
+  try{const ppl=await rpc('widget_people');
+    $('#who').insertAdjacentHTML('beforeend',ppl.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join(''));
+  }catch(e){$('#err').textContent='Cannot reach the server: '+e.message}
+})();
+setInterval(paintClocks,1000);setInterval(refresh,10000);
+</script></body></html>
