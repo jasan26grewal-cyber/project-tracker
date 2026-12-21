@@ -652,7 +652,8 @@ function sitRow(s){
 }
 function taskSheet(t,prefill){
   const isNew=!t;
-  const cur=t||{title:(prefill&&prefill.title)||'',project_id:(tf.project&&tf.project!=='__none')?tf.project:null,category_id:(tf.category&&tf.category!=='__none')?tf.category:null,person_id:(tf.person&&tf.person!=='__none')?tf.person:null,allotted:null,status:'pending'};
+  const pf=prefill||{};
+  const cur=t||{title:pf.title||'',project_id:'project_id' in pf?pf.project_id:((tf.project&&tf.project!=='__none')?tf.project:null),category_id:'category_id' in pf?pf.category_id:((tf.category&&tf.category!=='__none')?tf.category:null),person_id:'person_id' in pf?pf.person_id:((tf.person&&tf.person!=='__none')?tf.person:null),allotted:null,status:'pending'};
   const sel=(arr,c)=>arr.map(x=>`<option value="${x.id}" ${c===x.id?'selected':''}>${esc(x.name)}</option>`).join('');
   const ss=isNew?[]:sittings.filter(s=>s.task_id===t.id).sort((a,b)=>new Date(a.started_at)-new Date(b.started_at));
   let ncx='normal';
@@ -728,7 +729,7 @@ function taskSheet(t,prefill){
     const r=isNew?await SB.from('pm_tasks').insert(row):await SB.from('pm_tasks').update(row).eq('id',t.id);
     if(fail(r))return;
     closeSheet();await load();render();
-    if(isNew&&prefill)toast('Task added to Pending');
+    if(isNew&&prefill){if(prefill.noteId)await rememberNote(prefill.noteId,row);toast('Task added to Pending')}
   };
   if(isNew&&!prefill)setTimeout(()=>s.querySelector('#tt').focus(),50);
 }
@@ -845,14 +846,38 @@ document.addEventListener('selectionchange',()=>{
 });
 $('#mkt').addEventListener('pointerdown',e=>e.preventDefault());           // keep the text selected while tapping
 const cleanLines=t=>t.split(/\n+/).map(l=>l.replace(/^\s*([-*•]|\d+[.)]|\[[ xX]?\])\s+/,'').trim()).filter(Boolean);
+const noteDefaults=id=>{const n=notes.find(x=>x.id===id)||{};
+  const ok=(arr,v)=>v&&arr.some(x=>x.id===v)?v:null;
+  return {project_id:ok(projects,n.project_id)||ok(projects,n.last_project_id),category_id:ok(cats,n.last_category_id),person_id:ok(people,n.last_person_id)}};
+async function rememberNote(id,row){          // next time this note makes tasks, start from what was chosen now
+  const n=notes.find(x=>x.id===id);if(!n)return;
+  const u={last_project_id:row.project_id||null,last_category_id:row.category_id||null,last_person_id:row.person_id||null};
+  const r=await SB.from('pm_notes').update(u).eq('id',id);if(!r.error)Object.assign(n,u);
+}
+function bulkSheet(lines,noteId){
+  const d=noteDefaults(noteId);
+  const sel=(arr,c)=>arr.map(x=>`<option value="${x.id}" ${c===x.id?'selected':''}>${esc(x.name)}</option>`).join('');
+  const s=openSheet(`<h2>Add ${lines.length} tasks</h2><form id="bf">
+    <div class="f"><label>Tasks</label><div style="font-size:13px;color:var(--mut);max-height:90px;overflow:auto">${lines.map(l=>'• '+esc(l)).join('<br>')}</div></div>
+    <div class="f"><label>Project</label><select id="bp"><option value="">— none —</option>${sel(projects,d.project_id)}</select></div>
+    <div class="f"><label>Category</label><select id="bc"><option value="">— none —</option>${sel(cats,d.category_id)}</select></div>
+    <div class="f"><label>Assigned to</label><select id="be"><option value="">— nobody —</option>${sel(people,d.person_id)}</select></div>
+    <div class="row2"><button type="button" id="bx">Cancel</button><button class="save">Add ${lines.length} tasks</button></div></form>`);
+  s.querySelector('#bx').onclick=closeSheet;
+  s.querySelector('#bf').onsubmit=async e=>{e.preventDefault();
+    const f={project_id:s.querySelector('#bp').value||null,category_id:s.querySelector('#bc').value||null,person_id:s.querySelector('#be').value||null};
+    closeSheet();const ids=[];
+    for(const l of lines){const r=await SB.from('pm_tasks').insert({title:l.slice(0,200),...f}).select().single();if(fail(r))return;ids.push(r.data.id)}
+    await rememberNote(noteId,f);await load();
+    toast(`${lines.length} tasks added to Pending`,async()=>{for(const id of ids)await SB.from('pm_tasks').delete().eq('id',id);await load();render()});
+  };
+}
 $('#mkt').onclick=async()=>{
   const lines=cleanLines(lastSel);if(!lines.length)return;
   $('#nbar').classList.remove('show');
-  if(lines.length===1){taskSheet(null,{title:lines[0].slice(0,200)});return}
-  const ids=[];
-  for(const l of lines){const r=await SB.from('pm_tasks').insert({title:l.slice(0,200)}).select().single();if(fail(r))return;ids.push(r.data.id)}
-  await load();
-  toast(`${lines.length} tasks added to Pending`,async()=>{for(const id of ids)await SB.from('pm_tasks').delete().eq('id',id);await load();render()});
+  const id=noteOpen,d=noteDefaults(id);
+  if(lines.length===1){taskSheet(null,{title:lines[0].slice(0,200),noteId:id,...d});return}
+  bulkSheet(lines,id);
 };
 
 /* ---------- Analyse (all projects) ---------- */
