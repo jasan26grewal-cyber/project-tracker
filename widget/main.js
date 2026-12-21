@@ -42,7 +42,9 @@ function create() {
     backgroundColor: '#16171a', title: 'Team Widget', icon: path.join(__dirname, 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false }
   });
-  win.loadFile('index.html');
+  // The screen itself is loaded from the website, so design/wording updates reach every computer without re-downloading the exe.
+  win.loadURL(PAGE + '?t=' + Date.now());
+  win.webContents.on('did-fail-load', (_e, code, _d, url, isMain) => { if (isMain && /^https:/.test(url)) win.loadFile(path.join(__dirname, 'index.html')); });
   win.webContents.on('did-finish-load', applyPin);
   win.on('moved', () => { const [x, y] = win.getPosition(); cfg.x = x; cfg.y = y; save(); });
   win.on('close', e => { if (!app.isQuitting) { e.preventDefault(); win.hide(); } });
