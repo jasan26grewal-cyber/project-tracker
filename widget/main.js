@@ -1,7 +1,8 @@
 const { app, BrowserWindow, Menu, Tray, nativeImage, screen, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
-if (!app.requestSingleInstanceLock()) app.quit();
+// A newly started copy replaces an older running one (so updates just work).
+const gotLock = app.requestSingleInstanceLock();
 
 const W = 300, H = 440;
 let win, tray, cfg = { pinned: true };
@@ -52,5 +53,14 @@ function create() {
 }
 ipcMain.on('hide', () => win && win.hide());
 ipcMain.on('toggle-pin', () => { cfg.pinned = !cfg.pinned; save(); applyPin(); });
-app.on('second-instance', () => { if (win) { win.show(); win.focus(); } });
-app.whenReady().then(create);
+app.on('second-instance', () => { app.isQuitting = true; app.quit(); });
+async function boot() {
+  let ok = gotLock;
+  for (let i = 0; !ok && i < 12; i++) {           // wait for the older copy to quit
+    await new Promise(r => setTimeout(r, 500));
+    ok = app.requestSingleInstanceLock();
+  }
+  if (!ok) return app.quit();
+  create();
+}
+app.whenReady().then(boot);
