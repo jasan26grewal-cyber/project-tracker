@@ -61,6 +61,7 @@ nav button.on{background:var(--ink);color:var(--bg)}
 .sub{font-size:11.5px;color:var(--mut)}
 .clk{font-variant-numeric:tabular-nums;font-weight:600;font-size:15px;white-space:nowrap}
 .clk.p{color:var(--mut);font-weight:400;font-size:12px}
+.clk.cd{display:flex;flex-direction:column;align-items:flex-end;font-size:15px;font-weight:600}.clk.cd small{font-size:10.5px;font-weight:400;color:var(--mut);letter-spacing:.04em}.clk.cd.p{font-weight:600;color:var(--ink)}.clk.cd.late,.clk.cd.late span{color:var(--bad)}
 .tl{display:flex;align-items:center;gap:5px;font-size:12px;margin-top:2px}
 .dt{width:8px;height:8px;border-radius:50%;display:inline-block;flex:0 0 8px}
 .dt.hollow{border:1px solid var(--mut)}
@@ -400,7 +401,7 @@ function dueHtml(t,withLeft){
   const late=new Date(t.deadline).getTime()<Date.now();
   return `<span class="due${late?' late':''}">due ${dueLabel(t.deadline)}${withLeft?` · <b class="left" data-left="${t.deadline}">${leftTxt(t.deadline)}</b>`:''}</span>`;
 }
-setInterval(()=>document.querySelectorAll('[data-left]').forEach(e=>{e.textContent=leftTxt(e.dataset.left);e.closest('.due')&&e.closest('.due').classList.toggle('late',new Date(e.dataset.left)<Date.now())}),20000);
+setInterval(()=>document.querySelectorAll('[data-left]').forEach(e=>{e.textContent=leftTxt(e.dataset.left);const late=new Date(e.dataset.left)<Date.now(),p=e.closest('.due,.clk');p&&p.classList.toggle('late',late)}),15000);
 function taskMeta(t,noDue){
   const parts=[];
   const pn=pName(t.project_id);if(pn)parts.push(esc(pn));
@@ -412,8 +413,10 @@ function taskMeta(t,noDue){
 function taskCard(t){
   const {c,al,dot}=taskState(t);
   const run=t.status==='active',col=catCol(t.category_id);
-  const clk=run?`<span class="clk" data-clk="${t.id}" data-base="${c.closedMs}" data-run="${c.runStart?c.runStart.getTime():Date.now()}">${clock(c.closedMs+(c.runStart?Date.now()-c.runStart.getTime():0))}</span>`:'<span class="clk p">Paused</span>';
-  const tl=`<div class="tl">${dot?`<i class="dt" style="background:${dot}"></i>`:(al!=null?'<i class="dt hollow"></i>':'')}<span>${fd(c.total)}${t.deadline?` <span class="sub">taken</span> · ${dueHtml(t,1)||''}`:(al!=null?' / '+fd(al)+' <span class="sub">taken / allotted</span>':'')}</span></div>`;
+  const late=t.deadline&&new Date(t.deadline)<Date.now();
+  const st=run?'running':'paused';
+  const clk=`<span class="clk cd${late?' late':''}${run?'':' p'}">${t.deadline?`<span data-left="${t.deadline}">${leftTxt(t.deadline)}</span>`:'<span>no deadline</span>'}<small>${st}</small></span>`;
+  const tl=(t.deadline||al!=null||dot)?`<div class="tl">${dot?`<i class="dt" style="background:${dot}"></i>`:(al!=null&&!t.deadline?'<i class="dt hollow"></i>':'')}<span>${t.deadline?dueHtml(t):(al!=null?'allotted '+fd(al):'')}</span></div>`:'';
   return `<section class="card"><div class="hd"><div class="nm"><h3>${esc(t.title)}</h3><div class="sub">${taskMeta(t,1)||'no project yet'}</div>${tl}</div>${clk}</div>
     ${c.days.map(d=>dayRow(d,col)).join('')||'<div class="empty">No sittings yet.</div>'}
     <div class="btns">${run
