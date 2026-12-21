@@ -118,8 +118,17 @@ nav button.on{background:var(--ink);color:var(--bg)}
 .nt1{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nt2{font-size:12.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nt3{font-size:11px;color:var(--mut)}
-.nbody{width:100%;min-height:calc(100vh - 230px);resize:none;border:0;padding:4px 0;font-size:16px;line-height:1.5}
-.nbody:focus{border:0}
+.nbody{width:100%;min-height:calc(100vh - 260px);outline:0;padding:4px 0;font-size:16px;line-height:1.5;white-space:pre-wrap;word-break:break-word;-webkit-user-select:text;user-select:text}
+.nbody>div{position:relative;min-height:1.5em}
+.nbody>div:first-child{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.nbody>div.ck{padding-left:30px}
+.nbody>div.ck::before{content:"";position:absolute;left:4px;top:.3em;width:15px;height:15px;border:1.5px solid var(--ink);border-radius:3px;background:var(--bg)}
+.nbody>div.ck.on{color:var(--mut);text-decoration:line-through}
+.nbody>div.ck.on::before{background:var(--ink);box-shadow:inset 0 0 0 2px var(--bg)}
+.nbody:empty::before{content:attr(data-ph);color:var(--mut)}
+.nbar2{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.nbar2 button{padding:5px 12px}
+.nprog{font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:10px;padding:0 6px;margin-left:6px}
 .nfoot{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--mut);margin-top:6px}
 .nfoot span{flex:1}
 #nbar{position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:8;max-width:420px;margin:0 auto;transform:translateY(160%);transition:transform .3s var(--ease)}
@@ -701,7 +710,8 @@ function taskSheet(t,prefill){
       if(!pn){alert('Type the new project name.');return}
       const ex=projects.find(x=>x.name.toLowerCase()===pn.toLowerCase());
       if(ex)projId=ex.id;
-      else{const r=await SB.from('pm_projects').insert({name:pn,complexity:ncx}).select().single();if(fail(r))return;projId=r.data.id}
+      else{const r=await SB.from('pm_projects').insert({name:pn,complexity:ncx}).select().single();if(fail(r))return;projId=r.data.id;
+        await SB.from('pm_notes').insert({body:pn,project_id:projId})}
     }
     let pid=s.querySelector('#te').value||null;
     const nn=s.querySelector('#tnp').value.trim();
@@ -725,46 +735,110 @@ function taskSheet(t,prefill){
 
 /* ---------- Notes ---------- */
 let noteTimer=null,lastSel='';
-const noteTitle=b=>(b.split('\n').find(l=>l.trim())||'Untitled').trim();
-const noteRest=b=>{const ls=b.split('\n').map(l=>l.trim()).filter(Boolean);return ls.slice(1).join(' · ')};
+const CK=/^\[([ xX])\]\s?/;
+const stripCk=l=>l.replace(CK,'');
+const noteTitle=b=>stripCk((b.split('\n').find(l=>l.trim())||'')).trim()||'Untitled';
+const realTitle=b=>stripCk((b.split('\n').find(l=>l.trim())||'')).trim();
+const noteRest=b=>{const ls=b.split('\n').filter(l=>l.trim());const rest=ls.slice(1);
+  const ck=rest.filter(l=>CK.test(l)),done=ck.filter(l=>/^\[[xX]\]/.test(l)).length;
+  return {text:rest.map(stripCk).map(l=>l.trim()).filter(Boolean).join(' · '),prog:ck.length?`${done}/${ck.length}`:''}};
 function viewNotes(){
   if(noteOpen)return noteEditor();
-  const rows=[...notes].sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at)).map(n=>
-    `<div class="nt" data-act="opennote" data-id="${n.id}"><div class="nt1">${esc(noteTitle(n.body))}</div><div class="nt2">${esc(noteRest(n.body))||'&nbsp;'}</div><div class="nt3">${new Date(n.updated_at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})} · ${T12(new Date(n.updated_at))}</div></div>`).join('');
+  const rows=[...notes].sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at)).map(n=>{const r=noteRest(n.body);
+    return `<div class="nt" data-act="opennote" data-id="${n.id}"><div class="nt1">${esc(noteTitle(n.body))}${r.prog?`<span class="nprog">☑ ${r.prog}</span>`:''}</div><div class="nt2">${esc(r.text)||'&nbsp;'}</div><div class="nt3">${new Date(n.updated_at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})} · ${T12(new Date(n.updated_at))}${n.project_id?' · project':''}</div></div>`}).join('');
   $('#main').innerHTML=`<button class="pri" data-act="newnote" style="width:100%;padding:10px;margin-bottom:6px">+ New note</button>
   ${rows||'<div class="empty" style="padding:30px 0;text-align:center">No notes yet.</div>'}`;
 }
+/* editor: one <div> per line; checkbox lines carry class ck (+on when ticked). Stored as plain text: "[ ] text" / "[x] text". */
+function lineDiv(txt){const d=document.createElement('div');let m=txt.match(CK);
+  if(m){d.className='ck'+(m[1]!==' '?' on':'');txt=txt.replace(CK,'')}
+  if(txt)d.textContent=txt;else d.appendChild(document.createElement('br'));return d}
+function serializeNote(ed){return [...ed.children].map(d=>{const t=d.textContent.replace(/\u00a0/g,' ');
+  return d.classList.contains('ck')?(d.classList.contains('on')?'[x] ':'[ ] ')+t:t}).join('\n')}
 function noteEditor(){
   const n=notes.find(x=>x.id===noteOpen);if(!n){noteOpen=null;return viewNotes()}
-  $('#main').innerHTML=`<textarea id="nb" class="nbody" placeholder="Write your note… select any text to turn it into a task.">${esc(n.body)}</textarea>
-    <div class="nfoot"><span id="nst">Saved</span><button class="dg sm" id="ndel">Delete note</button></div>`;
-  const ta=$('#nb');
-  ta.addEventListener('input',()=>{$('#nst').textContent='Saving…';clearTimeout(noteTimer);noteTimer=setTimeout(saveNote,600)});
-  $('#ndel').onclick=async()=>{if(!confirm('Delete this note?'))return;
+  $('#main').innerHTML=`<div class="nbar2"><button type="button" id="nck">☐ Checklist</button></div>
+    <div id="nb" class="nbody" contenteditable="true" data-ph="Title on the first line…" spellcheck="true" autocapitalize="sentences"></div>
+    <div class="nfoot"><span id="nst">${n.project_id?'Linked to a project · ':''}Saved</span><button class="dg sm" id="ndel">Delete note</button></div>`;
+  const ed=$('#nb');
+  (n.body||'').split('\n').forEach(l=>ed.appendChild(lineDiv(l)));
+  if(!ed.children.length)ed.appendChild(lineDiv(''));
+  const lineOf=node=>{while(node&&node!==ed&&node.parentNode!==ed)node=node.parentNode;return node&&node!==ed?node:null};
+  const dirty=()=>{$('#nst').textContent='Saving…';clearTimeout(noteTimer);noteTimer=setTimeout(saveNote,600)};
+  const caretAt=(div,off)=>{const r=document.createRange(),t=div.firstChild;
+    if(t&&t.nodeType===3)r.setStart(t,Math.min(off,t.length));else r.setStart(div,0);r.collapse(true);
+    const sl=getSelection();sl.removeAllRanges();sl.addRange(r)};
+  ed.addEventListener('input',()=>{ if(!ed.children.length)ed.appendChild(lineDiv(''));
+    [...ed.childNodes].forEach(c=>{if(c.nodeType===3){const d=lineDiv(c.textContent);ed.replaceChild(d,c);caretAt(d,d.textContent.length)}});
+    dirty()});
+  ed.addEventListener('beforeinput',e=>{
+    const sl=getSelection();if(!sl.rangeCount)return;
+    const ln=lineOf(sl.anchorNode);if(!ln)return;
+    if(e.inputType==='insertParagraph'||e.inputType==='insertLineBreak'){
+      e.preventDefault();
+      const txt=ln.textContent,isCk=ln.classList.contains('ck');
+      if(isCk&&!txt.trim()){ln.classList.remove('ck','on');dirty();return}           // Enter on an empty checkbox ends the list
+      const r=sl.getRangeAt(0),pre=document.createRange();pre.selectNodeContents(ln);pre.setEnd(r.startContainer,r.startOffset);
+      const off=pre.toString().length,before=txt.slice(0,off),after=txt.slice(r.collapsed?off:off+r.toString().length);
+      ln.textContent=before;if(!before)ln.appendChild(document.createElement('br'));
+      const nd=lineDiv((isCk?'[ ] ':'')+after);ln.after(nd);caretAt(nd,0);dirty();
+    }else if(e.inputType==='deleteContentBackward'&&sl.isCollapsed&&ln.classList.contains('ck')){
+      const pre=document.createRange();pre.selectNodeContents(ln);pre.setEnd(sl.anchorNode,sl.anchorOffset);
+      if(pre.toString().length===0){e.preventDefault();ln.classList.remove('ck','on');dirty()}   // Backspace at the start removes the checkbox first
+    }
+  });
+  ed.addEventListener('paste',e=>{e.preventDefault();
+    const t=(e.clipboardData||window.clipboardData).getData('text/plain').replace(/\r/g,'');
+    const parts=t.split('\n');document.execCommand('insertText',false,parts[0]);
+    let cur=lineOf(getSelection().anchorNode);
+    for(const p of parts.slice(1)){const d=lineDiv(p);(cur||ed.lastChild).after(d);cur=d;caretAt(d,d.textContent.length)}dirty()});
+  // tap on a checkbox square (left edge of a checkbox line) ticks it
+  ed.addEventListener('click',e=>{const ln=lineOf(e.target);if(!ln||!ln.classList.contains('ck'))return;
+    const r=ln.getBoundingClientRect();if(e.clientX-r.left<28){ln.classList.toggle('on');dirty();e.preventDefault()}});
+  $('#nck').addEventListener('pointerdown',e=>e.preventDefault());
+  $('#nck').onclick=()=>{ed.focus();const sl=getSelection();let ln=sl.rangeCount?lineOf(sl.anchorNode):null;
+    if(!ln)ln=ed.lastChild;
+    if(ln.classList.contains('ck')){ln.classList.remove('ck','on')}else{ln.classList.add('ck')}
+    dirty()};
+  $('#ndel').onclick=async()=>{if(!confirm('Delete this note? The linked project stays.'))return;
     clearTimeout(noteTimer);noteTimer=null;
     if(fail(await SB.from('pm_notes').delete().eq('id',noteOpen)))return;
     noteOpen=null;await load();render('r')};
 }
+/* ----- note <-> project link ----- */
+async function syncLinkedProject(n,body){          // note title changed -> project name follows (only for an existing link)
+  const t=realTitle(body);if(!n.project_id||!t)return;
+  const p=projects.find(x=>x.id===n.project_id);
+  if(p&&p.name!==t){const r=await SB.from('pm_projects').update({name:t}).eq('id',p.id);if(!r.error)p.name=t}
+}
+async function linkNoteToProject(n){               // first time a note has a title: reuse a same-named unlinked project, else create one
+  if(n.project_id)return;const t=realTitle(n.body);if(!t)return;
+  const taken=new Set(notes.map(x=>x.project_id).filter(Boolean));
+  let p=projects.find(x=>!taken.has(x.id)&&x.name.trim().toLowerCase()===t.toLowerCase());
+  if(!p){const r=await SB.from('pm_projects').insert({name:t,complexity:'normal'}).select().single();if(r.error)return;p=r.data;projects.push(p)}
+  const r2=await SB.from('pm_notes').update({project_id:p.id}).eq('id',n.id);if(!r2.error)n.project_id=p.id;
+}
 async function saveNote(){
   clearTimeout(noteTimer);noteTimer=null;
-  const ta=$('#nb');if(!ta||!noteOpen)return;
-  const id=noteOpen,body=ta.value;
+  const ed=$('#nb');if(!ed||!noteOpen)return;
+  const id=noteOpen,body=serializeNote(ed);
   const r=await SB.from('pm_notes').update({body,updated_at:nowIso()}).eq('id',id);
   if(r.error){const st=$('#nst');if(st)st.textContent='Not saved';return}
-  const n=notes.find(x=>x.id===id);if(n){n.body=body;n.updated_at=nowIso()}
-  const st=$('#nst');if(st)st.textContent='Saved';
+  const n=notes.find(x=>x.id===id);if(n){n.body=body;n.updated_at=nowIso();await syncLinkedProject(n,body)}
+  const st=$('#nst');if(st)st.textContent=(n&&n.project_id?'Linked to a project · ':'')+'Saved';
 }
 async function flushNote(){
   if(!noteOpen)return;
   if(noteTimer)await saveNote();
-  const n=notes.find(x=>x.id===noteOpen),ta=$('#nb');
-  if(n&&ta&&!ta.value.trim()){await SB.from('pm_notes').delete().eq('id',noteOpen);await load()}   // drop empty notes
+  const n=notes.find(x=>x.id===noteOpen),ed=$('#nb');
+  if(n&&ed&&!serializeNote(ed).replace(/\[[ xX]\]/g,'').trim()){await SB.from('pm_notes').delete().eq('id',noteOpen);await load();return}   // drop empty notes
+  if(n)await linkNoteToProject(n);
 }
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&noteOpen)flushNote().catch(()=>{})});
 document.addEventListener('selectionchange',()=>{
-  const ta=document.activeElement;
-  const bar=$('#nbar');
-  if(!ta||ta.id!=='nb'){return}
-  const sel=ta.value.slice(ta.selectionStart,ta.selectionEnd);
+  const sl=getSelection(),bar=$('#nbar'),ed=$('#nb');
+  if(!ed||!sl.rangeCount||!ed.contains(sl.anchorNode)){return}
+  const sel=sl.toString();
   if(sel.trim()){lastSel=sel;bar.classList.add('show');
     const n=cleanLines(sel).length;$('#mkt').textContent=n>1?`＋ Make ${n} tasks from selection`:'＋ Make task from selection'}
   else bar.classList.remove('show');
@@ -881,7 +955,11 @@ function viewProjects(){
     <span class="rs" data-act="ratep" data-id="${p.id}">${starsHtml(p.rating)}</span></div></div>`).join('')||'<div class="empty" style="padding:20px 0;text-align:center">No projects.</div>'}`;
   $('#pq').oninput=e=>{projQ=e.target.value;const pos=e.target.selectionStart;viewProjects();const n=$('#pq');n.focus();n.setSelectionRange(pos,pos)};
   document.querySelectorAll('[data-pn]').forEach(i=>i.onchange=async()=>{const v=i.value.trim();if(!v){i.value=pName(i.dataset.pn);return}
-    if(fail(await SB.from('pm_projects').update({name:v}).eq('id',i.dataset.pn)))return;await load();render()});
+    if(fail(await SB.from('pm_projects').update({name:v}).eq('id',i.dataset.pn)))return;
+    const ln=notes.find(x=>x.project_id===i.dataset.pn);
+    if(ln){const L=ln.body.split('\n');const k=L.findIndex(l=>l.trim());if(k<0)L.push(v);else L[k]=(CK.test(L[k])?L[k].match(CK)[0]:'')+v;
+      await SB.from('pm_notes').update({body:L.join('\n'),updated_at:nowIso()}).eq('id',ln.id)}
+    await load();render()});
   document.querySelectorAll('[data-pcx]').forEach(i=>i.onchange=async()=>{
     if(fail(await SB.from('pm_projects').update({complexity:i.value}).eq('id',i.dataset.pcx)))return;await load();render()});
   document.querySelectorAll('[data-pdel]').forEach(b=>b.onclick=async()=>{
