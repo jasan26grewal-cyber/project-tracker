@@ -98,6 +98,7 @@ nav button.on{background:var(--ink);color:var(--bg)}
 #toast{position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:9;max-width:420px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:8px;padding:10px 12px;display:flex;align-items:center;gap:10px;font-size:13px;transform:translateY(160%);transition:transform .35s var(--ease)}
 /* new-done marker */
 .newtag{font-size:10px;letter-spacing:.06em;border:1px solid var(--ink);border-radius:3px;padding:0 4px;margin-left:4px;vertical-align:1px}
+.card.asg .hd{align-items:center}.card.asg .btns{margin-top:6px}
 .due{color:var(--mut)}.due.late{color:var(--bad)}
 #toast{pointer-events:none;visibility:hidden}#toast.show{transform:none;pointer-events:auto;visibility:visible}
 #toast span{flex:1}
@@ -407,11 +408,17 @@ function taskCard(t){
       :`<button class="pri" data-act="resume" data-id="${t.id}">Resume</button><button data-act="finish" data-id="${t.id}">Finish</button>`}
       <button class="ib" data-act="edittask" data-id="${t.id}" aria-label="Edit">⋯</button></div></section>`;
 }
+function assignedCard(t){
+  return `<section class="card asg"><div class="hd"><div class="nm"><h3>${esc(t.title)}</h3><div class="sub">${taskMeta(t)||'no project yet'}</div></div><span class="clk p">Not started</span></div>
+    <div class="btns"><button class="pri" data-act="start" data-id="${t.id}">Start</button><button class="ib" data-act="edittask" data-id="${t.id}" aria-label="Edit">⋯</button></div></section>`;
+}
 function viewMy(){
-  const list=tasks.filter(t=>t.status==='active'||t.status==='paused').sort((a,b)=>(a.status==='active'?0:1)-(b.status==='active'?0:1));
+  const rank=t=>t.status==='active'?0:t.status==='paused'?1:2;
+  const list=tasks.filter(t=>t.status==='active'||t.status==='paused'||(t.status==='pending'&&t.person_id)).sort((a,b)=>rank(a)-rank(b));
+  const hasT=list.some(t=>t.status!=='pending');
   $('#main').innerHTML=list.length
-    ?`<div class="note">Each line runs 6 AM → midnight. Coloured parts are your sittings.</div>`+list.map(taskCard).join('')
-    :'<div class="empty" style="padding:40px 0;text-align:center;font-size:14px">Nothing in progress.<br>Go to <b>Pending</b> and press <b>Start</b> on a task.</div>';
+    ?(hasT?`<div class="note">Each line runs 6 AM → midnight. Coloured parts are sittings.</div>`:'')+list.map(t=>t.status==='pending'?assignedCard(t):taskCard(t)).join('')
+    :'<div class="empty" style="padding:40px 0;text-align:center;font-size:14px">Nothing assigned or in progress.<br>Go to <b>Pending</b> and press <b>Assign</b> on a task.</div>';
 }
 
 /* ---------- timer actions ---------- */
@@ -901,7 +908,7 @@ $('#main').addEventListener('click',async e=>{
   const id=t.dataset.id,act=t.dataset.act;
   if(act==='pause')pauseTask(id);
   else if(act==='finish')finishTask(id);
-  else if(act==='resume')startTask(id);
+  else if(act==='resume'||act==='start')startTask(id);
   else if(act==='startask'){e.stopPropagation();startSheet(tasks.find(x=>x.id===id))}
   else if(act==='edittask')taskSheet(tasks.find(x=>x.id===id));
   else if(act==='addtask')taskSheet(null);
