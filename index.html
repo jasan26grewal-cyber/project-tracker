@@ -626,6 +626,8 @@ function taskSheet(t,prefill){
         if(del){if(sid)ops.push(SB.from('pm_sittings').delete().eq('id',sid));continue}
         if(!a&&!b&&!sid)continue;
         const orig=sid?sittings.find(x=>x.id===sid):null,running=orig&&!orig.ended_at;
+        // untouched row (values equal the minute-rounded originals) -> leave it alone, even if it is only seconds long
+        if(orig&&a===toLocalInput(new Date(orig.started_at))&&(running?!b:b===(orig.ended_at?toLocalInput(new Date(orig.ended_at)):'')))continue;
         if(!a||(!b&&!running)){alert('Each sitting needs a start and an end time.');return}
         const st=new Date(a),en=b?new Date(b):null;
         if(en&&en<=st){alert('A sitting must end after it starts.');return}
