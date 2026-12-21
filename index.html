@@ -476,7 +476,7 @@ function viewPending(){
     return `<div class="tkw" data-id="${t.id}"><button class="tkdel" data-act="deltask" data-id="${t.id}">Delete</button>
       <div class="tk ${t.status==='done'?'done':''}" data-act="edittask" data-id="${t.id}">
       <div class="tx"><div class="tn">${esc(t.title)}${newShown.has(t.id)?' <span class="newtag">NEW</span>':''}</div><div class="tm">${m||'not sorted yet'}</div></div>
-      ${t.status==='done'?`<span class="rt">${fd(calc(t).total)}</span>`:`<button class="pri" data-act="startask" data-id="${t.id}">Start</button>`}</div></div>`}).join('');
+      ${t.status==='done'?`<span class="rt">${fd(calc(t).total)}</span>`:`<button class="pri" data-act="startask" data-id="${t.id}">${t.person_id?'Reassign':'Assign'}</button>`}</div></div>`}).join('');
   $('#main').innerHTML=`
   <button class="pri" data-act="addtask" style="width:100%;padding:10px;margin-bottom:8px">+ Add task</button>
   <div class="chips">${[['pending','Pending'],['done','Done']].map(([k,v])=>`<button data-st="${k}" class="${tf.status===k?'on':''}">${v}${k==='done'&&newIds.size?` · ${newIds.size} new`:''}</button>`).join('')}</div>
@@ -568,15 +568,28 @@ function wireSteppers(root){
   root.querySelectorAll('input[type=number]').forEach(el=>{el.addEventListener('input',()=>upd(el.id));upd(el.id)});
 }
 
-function startSheet(t){
-  const s=openSheet(`<h2>Start <small>· ${esc(t.title)}</small></h2>
-  <form id="sf"><div class="f"><label>Time allotted for this task (hours, optional)</label>${stepper('sa',t.allotted,'optional')}</div>
-  <div class="row2"><button type="button" id="sx">Cancel</button><button class="save">Start</button></div></form>`);
+function startSheet(t){   // = Assign: sends the task to a team member's widget, does NOT start it
+  const opts=people.map(x=>`<option value="${x.id}" ${t.person_id===x.id?'selected':''}>${esc(x.name)}</option>`).join('');
+  const s=openSheet(`<h2>Assign <small>· ${esc(t.title)}</small></h2>
+  <form id="sf"><div class="f"><label>Assign to</label><select id="sp" required><option value="">— choose a person —</option>${opts}</select></div>
+  <div class="f"><label>Time allotted (hours, optional)</label>${stepper('sa',t.allotted,'optional')}</div>
+  <div class="f"><label>Deadline (optional · filled from the hours if left empty)</label><input type="datetime-local" id="sd" value="${t.deadline?toLocalInput(new Date(t.deadline)):''}"></div>
+  <div class="row2"><button type="button" id="sx">Cancel</button><button class="save">Assign</button></div></form>`);
   wireSteppers(s);
   s.querySelector('#sx').onclick=closeSheet;
   s.querySelector('#sf').onsubmit=async e=>{e.preventDefault();
-    const v=s.querySelector('#sa').value;closeSheet();
-    await startTask(t.id,v===''?null:q(+v))};
+    const pid=s.querySelector('#sp').value;if(!pid)return;
+    const v=s.querySelector('#sa').value,al=v===''?null:q(+v),dv=s.querySelector('#sd').value,oldD=t.deadline?toLocalInput(new Date(t.deadline)):'';
+    const upd={person_id:pid,allotted:al};
+    if(dv&&dv!==oldD)upd.deadline=new Date(dv).toISOString();
+    else if(al!=null&&(+t.allotted!==al||!t.deadline||t.person_id!==pid||!dv))upd.deadline=new Date(Date.now()+al*3600000).toISOString();
+    else if(!dv)upd.deadline=null;
+    closeSheet();
+    const r=await SB.from('pm_tasks').update(upd).eq('id',t.id);
+    if(r.error){toast('Could not assign: '+r.error.message);return}
+    await load();render();
+    const p=people.find(x=>x.id===pid);toast('Assigned to '+(p?p.name:'team')+' · not started');
+  };
 }
 
 function sitRow(s){
