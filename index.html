@@ -98,6 +98,7 @@ nav button.on{background:var(--ink);color:var(--bg)}
 #toast{position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:9;max-width:420px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:8px;padding:10px 12px;display:flex;align-items:center;gap:10px;font-size:13px;transform:translateY(160%);transition:transform .35s var(--ease)}
 /* new-done marker */
 .newtag{font-size:10px;letter-spacing:.06em;border:1px solid var(--ink);border-radius:3px;padding:0 4px;margin-left:4px;vertical-align:1px}
+.due{color:var(--mut)}.due.late{color:var(--bad)}
 #toast{pointer-events:none;visibility:hidden}#toast.show{transform:none;pointer-events:auto;visibility:visible}
 #toast span{flex:1}
 #toast button{border-color:var(--bg);color:var(--bg);padding:3px 12px}
@@ -373,19 +374,31 @@ function dayRow(d,col){
   const ticks=[0,33.333,66.667,100].map(x=>`<i class="tick" style="left:${x}%"></i>`).join('');
   return `<div class="dy" ${col?`style="--cc:${col}"`:''}><div class="dr"><span class="dn">${DLAB(d.date)}</span><div class="lane"><div class="base"></div>${ticks}${segs}</div><span class="hr">${fd(d.hours)}</span></div><div class="sit">${txt.join(' · ')}</div></div>`;
 }
-function taskMeta(t){
+function dueLabel(iso){
+  const d=new Date(iso),n=new Date(),tm=T12(d);
+  if(d.toDateString()===n.toDateString())return tm;
+  const dt=d.toLocaleDateString('en-GB',{day:'numeric',month:'short',...(d.getFullYear()!==n.getFullYear()?{year:'numeric'}:{})});
+  return `${dt}, ${tm}`;
+}
+function dueHtml(t){
+  if(!t.deadline||t.status==='done')return '';
+  const late=new Date(t.deadline).getTime()<Date.now();
+  return `<span class="due${late?' late':''}">due ${dueLabel(t.deadline)}</span>`;
+}
+function taskMeta(t,noDue){
   const parts=[];
   const pn=pName(t.project_id);if(pn)parts.push(esc(pn));
   const cn=cName(t.category_id);if(cn)parts.push(`<span class="ct" style="--cc:${catCol(t.category_id)}">${esc(cn)}</span>`);
   const pe=peName(t.person_id);if(pe)parts.push(esc(pe));
+  const du=noDue?'':dueHtml(t);if(du)parts.push(du);
   return parts.join(' · ');
 }
 function taskCard(t){
   const {c,al,dot}=taskState(t);
   const run=t.status==='active',col=catCol(t.category_id);
   const clk=run?`<span class="clk" data-clk="${t.id}" data-base="${c.closedMs}" data-run="${c.runStart?c.runStart.getTime():Date.now()}">${clock(c.closedMs+(c.runStart?Date.now()-c.runStart.getTime():0))}</span>`:'<span class="clk p">Paused</span>';
-  const tl=`<div class="tl">${dot?`<i class="dt" style="background:${dot}"></i>`:(al!=null?'<i class="dt hollow"></i>':'')}<span>${fd(c.total)}${al!=null?' / '+fd(al):''}${al!=null?' <span class="sub">taken / allotted</span>':''}</span></div>`;
-  return `<section class="card"><div class="hd"><div class="nm"><h3>${esc(t.title)}</h3><div class="sub">${taskMeta(t)||'no project yet'}</div>${tl}</div>${clk}</div>
+  const tl=`<div class="tl">${dot?`<i class="dt" style="background:${dot}"></i>`:(al!=null?'<i class="dt hollow"></i>':'')}<span>${fd(c.total)}${t.deadline?` <span class="sub">taken</span> · ${dueHtml(t)||''}`:(al!=null?' / '+fd(al)+' <span class="sub">taken / allotted</span>':'')}</span></div>`;
+  return `<section class="card"><div class="hd"><div class="nm"><h3>${esc(t.title)}</h3><div class="sub">${taskMeta(t,1)||'no project yet'}</div>${tl}</div>${clk}</div>
     ${c.days.map(d=>dayRow(d,col)).join('')||'<div class="empty">No sittings yet.</div>'}
     <div class="btns">${run
       ?`<button data-act="pause" data-id="${t.id}">Pause</button><button class="pri" data-act="finish" data-id="${t.id}">Finish</button>`
@@ -415,7 +428,8 @@ async function startTask(id,allotted){
     if(o&&(o.person_id||null)===who&&!await endRunning(s.task_id,'paused'))return;
   }
   const upd={status:'active',done:false,finished_at:null};
-  if(allotted!==undefined)upd.allotted=allotted;
+  if(allotted!==undefined){upd.allotted=allotted;
+    if(allotted!=null&&(!me||!me.deadline||+me.allotted!==+allotted))upd.deadline=new Date(Date.now()+allotted*3600000).toISOString()}
   if(fail(await SB.from('pm_tasks').update(upd).eq('id',id)))return;
   if(!sittings.some(s=>s.task_id===id&&!s.ended_at)&&fail(await SB.from('pm_sittings').insert({task_id:id,started_at:nowIso()})))return;
   await load();
@@ -584,6 +598,7 @@ function taskSheet(t,prefill){
     <div class="f"><label>Assigned to</label><select id="te"><option value="">— nobody —</option>${sel(people,cur.person_id)}</select>
       <input id="tnp" placeholder="or type a new name" style="margin-top:6px" autocomplete="off"></div>
     <div class="f"><label>Time allotted (hours, optional)</label>${stepper('ta',cur.allotted,'optional')}</div>
+    <div class="f"><label>Deadline (optional · filled from the hours if left empty)</label><input type="datetime-local" id="td" value="${cur.deadline?toLocalInput(new Date(cur.deadline)):''}"></div>
     ${isNew?'':`<div class="f"><label>Sittings (start → end)</label><div id="sits">${ss.map(sitRow).join('')}</div>
       <button type="button" id="addsit" class="sm">+ Add a sitting</button></div>`}
     <div class="row2">${isNew?'<button type="button" id="tcx">Cancel</button>':'<button type="button" id="tx" class="dg">Delete</button>'}${!isNew&&t.status==='done'?'<button type="button" id="tre">Reopen</button>':''}<button class="save">Save</button></div>
@@ -634,6 +649,11 @@ function taskSheet(t,prefill){
       if(ex)pid=ex.id;else{const r=await SB.from('pm_people').insert({name:nn}).select().single();if(fail(r))return;pid=r.data.id}}
     const al=s.querySelector('#ta').value;
     const row={title,project_id:projId,category_id:s.querySelector('#tc').value||null,person_id:pid,allotted:al===''?null:q(+al)};
+    const dv=s.querySelector('#td').value,oldD=cur.deadline?toLocalInput(new Date(cur.deadline)):'';
+    if(dv&&dv!==oldD)row.deadline=new Date(dv).toISOString();             // typed by hand
+    else if(!dv&&row.allotted!=null&&(isNew||+cur.allotted!==row.allotted||cur.deadline))row.deadline=new Date(Date.now()+row.allotted*3600000).toISOString(); // from hours
+    else if(!dv)row.deadline=null;
+    if(dv&&dv===oldD&&!isNew&&+cur.allotted!==row.allotted&&row.allotted!=null)row.deadline=new Date(Date.now()+row.allotted*3600000).toISOString();
     for(const o of ops)if(fail(await o))return;
     const r=isNew?await SB.from('pm_tasks').insert(row):await SB.from('pm_tasks').update(row).eq('id',t.id);
     if(fail(r))return;

@@ -22,9 +22,10 @@ main{flex:1;overflow:auto;padding:0 10px}
 .tn{font-weight:400;word-break:break-word}
 .tm{color:var(--mute);font-size:12px;margin:1px 0 6px}
 .row{display:flex;align-items:center;gap:6px}
-.clock{flex:1;font-variant-numeric:tabular-nums;font-size:13px;color:var(--mute)}
+.clock{flex:1;min-width:0;font-variant-numeric:tabular-nums;font-size:13px;color:var(--mute)}
 .clock.run{color:var(--ok);font-weight:400}
 .clock.over{color:var(--bad)}
+.due{font-size:12px;color:var(--mute);white-space:nowrap}.due.over{color:var(--bad)}
 .empty{color:var(--mute);text-align:center;padding:36px 0}
 #undo{display:none;align-items:center;gap:10px;background:var(--ink);color:var(--bg);padding:9px 12px;font-size:13px}
 #undo.show{display:flex}#undo span{flex:1}
@@ -49,14 +50,19 @@ const fmt=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floo
 const secs=t=>t.worked_sec+(t.run_started?(Date.now()-fetchedAt)/1000:0);
 function paintClocks(){document.querySelectorAll('[data-clk]').forEach(e=>{
   const t=tasks.find(x=>x.id===e.dataset.clk);if(!t)return;
-  const s=secs(t);e.textContent=fmt(s)+(t.allotted?`  /  ${fmt(t.allotted*3600)}`:'');
-  e.classList.toggle('over',!!t.allotted&&s>t.allotted*3600)})}
+  e.textContent=fmt(secs(t));
+  const d=e.closest('.t').querySelector('.due');if(d&&t.deadline)d.classList.toggle('over',new Date(t.deadline).getTime()<Date.now())})}
+function dueLabel(iso){
+  const d=new Date(iso),n=new Date(),tm=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  if(d.toDateString()===n.toDateString())return tm;
+  return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',...(d.getFullYear()!==n.getFullYear()?{year:'numeric'}:{})})+', '+tm;
+}
 function draw(){
   const L=$('#list');
   if(!$('#who').value){L.innerHTML='<div class="empty">Choose your name above.</div>';return}
   L.innerHTML=tasks.length?tasks.map(t=>{
     const run=t.status==='active',meta=[t.project,t.category].filter(Boolean).join(' · ');
-    return `<div class="t"><div class="tn">${esc(t.title)}</div><div class="tm">${esc(meta)||'&nbsp;'}</div>
+    return `<div class="t"><div class="tn">${esc(t.title)}</div><div class="tm">${esc(meta)}${meta?' · ':''}${t.deadline?`<span class="due">due ${dueLabel(t.deadline)}</span>`:(t.allotted?`<span class="due">${t.allotted}h</span>`:'')}</div>
     <div class="row"><span class="clock ${run?'run':''}" data-clk="${t.id}"></span>
     ${run?`<button data-a="pause" data-id="${t.id}">Pause</button>`:`<button class="pri" data-a="start" data-id="${t.id}">${t.worked_sec?'Resume':'Start'}</button>`}
     <button data-a="done" data-id="${t.id}">Complete</button></div></div>`}).join(''):'<div class="empty">No tasks for you right now.</div>';
