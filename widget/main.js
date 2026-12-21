@@ -39,7 +39,7 @@ function create() {
   win = new BrowserWindow({
     width: W, height: H, x: p.x, y: p.y, minWidth: 240, minHeight: 200,
     frame: false, skipTaskbar: true, resizable: true, maximizable: false, fullscreenable: false,
-    backgroundColor: '#ffffff', title: 'Team Widget', icon: path.join(__dirname, 'icon.png'),
+    backgroundColor: '#16171a', title: 'Team Widget', icon: path.join(__dirname, 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false }
   });
   win.loadFile('index.html');

@@ -3,19 +3,20 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src https://okixvgnmskbyjdlnqszm.supabase.co">
 <title>Team Widget</title>
 <style>
-:root{--ink:#111;--bg:#fff;--line:#d9d9d9;--mute:#777;--ok:#4f9a6b;--bad:#c25555}
+:root{color-scheme:dark;--ink:#e8e8e6;--bg:#16171a;--line:#2b2d31;--mute:#8b8d93;--ok:#6fbf8e;--bad:#e07a7a;--btn:#e8e8e6;--btnt:#16171a}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{border:1px solid #111}
+html,body{margin:0;height:100%;background:var(--bg)}
+body{border:1px solid #2f3136}
 body{font:300 14px/1.35 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column}
 header{padding:6px 8px;border-bottom:1px solid var(--line);display:flex;gap:6px;align-items:center;-webkit-app-region:drag}
 header select,header button{-webkit-app-region:no-drag}
 header select{flex:1;width:auto;min-width:0}
 header button.ic{padding:4px 8px;font-size:13px;line-height:1}
-header button.on{background:var(--ink);color:var(--bg)}
-select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--ink);border-radius:4px;padding:5px 10px;cursor:pointer}
+header button.on{background:var(--btn);color:var(--btnt);border-color:var(--btn)}
+select,button{font:inherit;color:var(--ink);background:#1e2024;border:1px solid #3a3d43;border-radius:5px;padding:5px 10px;cursor:pointer}
 select{width:100%;padding:7px}
-button.pri{background:var(--ink);color:var(--bg)}
+button.pri{background:var(--btn);color:var(--btnt);border-color:var(--btn)}
+button:hover:not(:disabled){border-color:#6a6d75}
 button:disabled{opacity:.4;cursor:default}
 main{flex:1;overflow:auto;padding:0 10px}
 .t{padding:10px 0;border-bottom:1px solid var(--line)}
@@ -25,11 +26,11 @@ main{flex:1;overflow:auto;padding:0 10px}
 .clock{flex:1;min-width:0;font-size:13px}
 .clock.run{color:var(--ok);font-weight:400}
 .clock.over{color:var(--bad)}
-.due{font-size:13px;color:var(--ink);white-space:nowrap}.rn{font-size:11px;color:var(--ok);margin-left:6px}.due.over{color:var(--bad)}
+.dl{margin:0 0 7px}.due{font-size:13px;color:var(--ink);white-space:nowrap}.rn{font-size:11px;color:var(--ok);margin-left:6px}.due.over{color:var(--bad)}
 .empty{color:var(--mute);text-align:center;padding:36px 0}
-#undo{display:none;align-items:center;gap:10px;background:var(--ink);color:var(--bg);padding:9px 12px;font-size:13px}
+#undo{display:none;align-items:center;gap:10px;background:#26282d;color:var(--ink);border-top:1px solid #3a3d43;padding:9px 12px;font-size:13px}
 #undo.show{display:flex}#undo span{flex:1}
-#undo button{background:var(--ink);color:var(--bg);border-color:var(--bg);padding:2px 10px}
+#undo button{padding:2px 10px}
 #err{color:var(--bad);font-size:12px;padding:0 10px 6px;min-height:0}
 </style></head><body>
 <header><select id="who"><option value="">Choose your name…</option></select><button class="ic" id="pin" title="Keep on top of other windows">Pin</button><button class="ic" id="hide" title="Hide to tray">✕</button></header>
@@ -52,10 +53,10 @@ function paintClocks(){document.querySelectorAll('[data-dl]').forEach(e=>{
   const t=tasks.find(x=>x.id===e.dataset.dl);if(!t)return;
   e.classList.toggle('over',new Date(t.deadline).getTime()<Date.now())})}
 function dueLabel(iso){
-  const d=new Date(iso),n=new Date(),tm=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  const d=new Date(iso),n=new Date(),tm=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).replace(':00 ',' ');
   const day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(),diff=Math.round((day(d)-day(n))/86400000);
   if(diff===0)return tm;
-  if(diff===1)return 'Tomorrow, '+tm;
+  if(diff===1)return tm+' tomorrow';
   return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',...(d.getFullYear()!==n.getFullYear()?{year:'numeric'}:{})})+', '+tm;
 }
 function draw(){
@@ -63,8 +64,9 @@ function draw(){
   if(!$('#who').value){L.innerHTML='<div class="empty">Choose your name above.</div>';return}
   L.innerHTML=tasks.length?tasks.map(t=>{
     const run=t.status==='active',meta=[t.project,t.category].filter(Boolean).join(' · ');
-    return `<div class="t"><div class="tn">${esc(t.title)}</div><div class="tm">${esc(meta)||'&nbsp;'}</div>
-    <div class="row"><span class="clock">${t.deadline?`<span class="due" data-dl="${t.id}">Due ${dueLabel(t.deadline)}</span>`:(t.allotted?`<span class="due">${t.allotted}h</span>`:'')}${run?' <span class="rn">● running</span>':''}</span>
+    return `<div class="t"><div class="tn">${esc(t.title)}${run?' <span class="rn">● running</span>':''}</div><div class="tm">${esc(meta)||'&nbsp;'}</div>
+    <div class="dl">${t.deadline?`<span class="due" data-dl="${t.id}">Complete by ${dueLabel(t.deadline)}</span>`:(t.allotted?`<span class="due">${t.allotted}h</span>`:'&nbsp;')}</div>
+    <div class="row"><span style="flex:1"></span>
     ${run?`<button data-a="pause" data-id="${t.id}">Pause</button>`:`<button class="pri" data-a="start" data-id="${t.id}">${t.worked_sec?'Resume':'Start'}</button>`}
     <button data-a="done" data-id="${t.id}">Complete</button></div></div>`}).join(''):'<div class="empty">No tasks for you right now.</div>';
   paintClocks();
@@ -103,5 +105,5 @@ $('#who').onchange=()=>{tasks=[];hideUndo();draw();refresh()};
 })();
 if(window.widget){$('#hide').onclick=()=>widget.hide();$('#pin').onclick=()=>widget.togglePin();widget.onPinned(v=>$('#pin').classList.toggle('on',v))}
 else{$('#hide').style.display=$('#pin').style.display='none'}
-setInterval(paintClocks,1000);setInterval(refresh,10000);
+setInterval(paintClocks,1000);setInterval(refresh,3000);
 </script></body></html>

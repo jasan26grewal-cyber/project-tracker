@@ -244,7 +244,7 @@ const clock=ms=>{const s=Math.max(0,Math.floor(ms/1000));return `${Math.floor(s/
 /* ---------- auth ---------- */
 async function boot(){const {data:{session}}=await SB.auth.getSession();session?enter():showLogin()}
 function showLogin(){$('#app').hidden=true;$('#login').hidden=false}
-async function enter(){$('#login').hidden=true;$('#app').hidden=false;await load();render()}
+async function enter(){$('#login').hidden=true;$('#app').hidden=false;await load();render();startRealtime()}
 async function signin(){
   $('#lErr').textContent='';
   const r=await SB.auth.signInWithPassword({email:$('#lEmail').value.trim(),password:$('#lPass').value});
@@ -859,13 +859,25 @@ async function wirePush(){
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* ---------- live refresh (widget changes show up by themselves) ---------- */
+let rtT=null;
+function startRealtime(){
+  if(window._rt||typeof SB.channel!=='function')return;
+  const bump=()=>{clearTimeout(rtT);rtT=setTimeout(async()=>{
+    if($('#app').hidden||openRow)return;
+    const typing=document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+    await load();
+    if(!document.getElementById('sheet').open&&!typing&&(tab==='mytask'||tab==='pending'||tab==='analyse'))render();
+  },400)};
+  window._rt=SB.channel('pm-live').on('postgres_changes',{event:'*',schema:'public',table:'pm_tasks'},bump).on('postgres_changes',{event:'*',schema:'public',table:'pm_sittings'},bump).subscribe();
+}
+
 setInterval(async()=>{
   if(document.hidden||$('#app').hidden||openRow)return;
   if(document.getElementById('sheet').open||document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
   if(sw&&sw.locked)return;
   if(tab!=='mytask'&&tab!=='pending')return;
   await load();render();
-},15000);
+},5000);
 
 /* ---------- clicks ---------- */
 $('#main').addEventListener('click',async e=>{
