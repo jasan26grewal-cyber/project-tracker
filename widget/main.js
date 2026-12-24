@@ -1,6 +1,7 @@
 const { app, BrowserWindow, Menu, Tray, nativeImage, screen, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const PAGE = 'https://jasan26grewal-cyber.github.io/project-tracker/widget/index.html';   // screen is loaded from the website
 // A newly started copy replaces an older running one (so updates just work).
 const gotLock = app.requestSingleInstanceLock();
 

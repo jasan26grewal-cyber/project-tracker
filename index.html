@@ -579,7 +579,7 @@ $('#main').addEventListener('pointercancel',endSwipe);
 
 async function deleteTask(id){
   const t=tasks.find(x=>x.id===id);if(!t)return;
-  const snap={task:{id:t.id,title:t.title,project_id:t.project_id,category_id:t.category_id,person_id:t.person_id,status:t.status,done:t.done,allotted:t.allotted,finished_at:t.finished_at,created_at:t.created_at},
+  const snap={task:{id:t.id,title:t.title,project_id:t.project_id,category_id:t.category_id,person_id:t.person_id,status:t.status,done:t.done,allotted:t.allotted,deadline:t.deadline,new_done:t.new_done,done_by:t.done_by,finished_at:t.finished_at,created_at:t.created_at},
     sits:sittings.filter(s=>s.task_id===id).map(s=>({id:s.id,task_id:s.task_id,started_at:s.started_at,ended_at:s.ended_at,created_at:s.created_at}))};
   const row=document.querySelector(`.tkw[data-id="${id}"]`);
   if(row)row.classList.add('gone');
