@@ -936,6 +936,10 @@ function viewSettings(){
   <button class="linkrow" id="goproj"><span>Projects</span><span class="sub">${projects.length} ›</span></button>
   ${sec('Task categories','cat',cats,'New category')}
   ${sec('People','person',people,'New person')}
+  <h2 class="sec">Widget studio code</h2>
+  <div class="hint" style="margin-bottom:6px">Your team types this once on each computer.</div>
+  <div id="wcode" style="font-size:19px;letter-spacing:.08em;margin-bottom:8px;-webkit-user-select:text;user-select:text">…</div>
+  <div class="srow"><button type="button" id="wcopy" disabled>Copy</button><button type="button" id="wnew" disabled>Change code</button></div>
   <h2 class="sec">Notifications</h2>
   <div class="hint" id="pnh" style="margin-bottom:6px"></div>
   <button id="pnb">Turn on notifications</button>
@@ -958,6 +962,7 @@ function viewSettings(){
     if(r.error){m.textContent=r.error.message;return}
     $('#pw1').value='';$('#pw2').value='';m.style.color='var(--ok)';m.textContent='Password changed.'};
   wirePush();
+  wireCode();
   $('#bOut').onclick=async()=>{await SB.auth.signOut();showLogin()};
   document.querySelectorAll('[data-ren]').forEach(i=>i.onchange=async()=>{
     const k=i.dataset.ren,v=i.value.trim();if(!v){i.value=LBL[k](i.dataset.id);return}
@@ -971,6 +976,21 @@ function viewSettings(){
     const k=f.dataset.add;
     const row=k==='cat'?{name:v,sort:cats.length+1}:{name:v};
     if(fail(await SB.from(TB[k]).insert(row)))return;await load();render()});
+}
+async function wireCode(){
+  const box=$('#wcode'),cp=$('#wcopy'),nw=$('#wnew');if(!box)return;
+  const show=c=>{const t=c?c.match(/.{1,4}/g).join('-'):'';box.textContent=t||'No code yet';cp.disabled=!c;nw.disabled=false;
+    cp.onclick=async()=>{try{await navigator.clipboard.writeText(t);toast('Code copied')}catch(e){toast('Press and hold the code to copy it')}}};
+  const r=await SB.from('pm_widget_code').select('code').maybeSingle();
+  if(r.error){box.textContent='Could not load the code';return}
+  let cur=r.data?r.data.code:'';show(cur);
+  nw.onclick=async()=>{
+    if(cur&&!confirm('Change the code? Every widget will ask for the new one.'))return;
+    const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',c=[...crypto.getRandomValues(new Uint8Array(12))].map(n=>A[n%32]).join('');
+    const {data:{session}}=await SB.auth.getSession();
+    if(fail(await SB.from('pm_widget_code').upsert({owner_id:session.user.id,code:c})))return;
+    cur=c;show(c);toast('New code saved');
+  };
 }
 function viewProjects(){
   const list=[...projects].reverse().filter(p=>!projQ||p.name.toLowerCase().includes(projQ.toLowerCase()));

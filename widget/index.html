@@ -28,15 +28,16 @@ main{flex:1;overflow:auto;padding:0 10px}
 .clock.over{color:var(--bad)}
 .dl{margin:0 0 7px}.due{font-size:13px;color:var(--ink);white-space:nowrap}.rn{font-size:11px;color:var(--ok);margin-left:6px}.due.over{color:var(--bad)}
 .empty{color:var(--mute);text-align:center;padding:36px 0}
+#cf{padding:28px 4px;text-align:center}#cf input{width:100%;margin:10px 0 8px;padding:8px;font:inherit;font-size:15px;text-align:center;text-transform:uppercase;letter-spacing:.08em;color:var(--ink);background:#1e2024;border:1px solid #3a3d43;border-radius:5px}#cf button{width:100%}
 #undo{display:none;align-items:center;gap:10px;background:#26282d;color:var(--ink);border-top:1px solid #3a3d43;padding:9px 12px;font-size:13px}
 #undo.show{display:flex}#undo span{flex:1}
 #undo button{padding:2px 10px}
 #err{color:var(--bad);font-size:12px;padding:0 10px 6px;min-height:0}
 </style></head><body>
-<header><select id="who"><option value="">Choose your name…</option></select><button class="ic" id="pin" title="Keep on top of other windows">Pin</button><button class="ic" id="hide" title="Hide to tray">✕</button></header>
-<main id="list"><div class="empty">Choose your name above.</div></main>
+<header><select id="who" disabled><option value="">Choose your name…</option></select><button class="ic" id="pin" title="Keep on top of other windows">Pin</button><button class="ic" id="hide" title="Hide to tray">✕</button></header>
+<main id="list"><div class="empty">Connecting…</div></main>
 <div id="err"></div>
-<div id="ver" style="text-align:right;font-size:10px;color:var(--mute);padding:0 8px 3px">widget 1.1.1 · dark</div>
+<div id="ver" style="text-align:right;font-size:10px;color:var(--mute);padding:0 8px 3px">widget 1.2 · dark</div>
 <div id="undo"><span id="ut"></span><button id="ub">Undo</button></div>
 <script>
 const URL_='https://okixvgnmskbyjdlnqszm.supabase.co',KEY='sb_publishable_y65GjsJGDkQ-13BEH7h6fQ_OywMAEYm';
@@ -47,7 +48,8 @@ async function rpc(fn,args){
   if(!r.ok)throw new Error((await r.json().catch(()=>({}))).message||('Error '+r.status));
   const t=await r.text();return t?JSON.parse(t):null;
 }
-let tasks=[],fetchedAt=0,busy=false,undoT=null,undoId=null;
+let tasks=[],fetchedAt=0,busy=false,undoT=null,undoId=null,code='',ready=false,connecting=false;
+try{code=localStorage.getItem('tw-code')||''}catch(e){}
 const fmt=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return `${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`};
 const secs=t=>t.worked_sec+(t.run_started?(Date.now()-fetchedAt)/1000:0);
 function paintClocks(){document.querySelectorAll('[data-dl]').forEach(e=>{
@@ -60,7 +62,25 @@ function dueLabel(iso){
   if(diff===1)return tm+' tomorrow';
   return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',...(d.getFullYear()!==n.getFullYear()?{year:'numeric'}:{})})+', '+tm;
 }
+function askCode(msg){
+  code='';ready=false;tasks=[];hideUndo();
+  try{localStorage.removeItem('tw-code')}catch(e){}
+  $('#who').innerHTML='<option value="">Choose your name…</option>';$('#who').disabled=true;$('#err').textContent='';
+  $('#list').innerHTML=`<form id="cf"><div>Enter the studio code</div><input id="ci" autocomplete="off" spellcheck="false" maxlength="20" placeholder="XXXX-XXXX-XXXX"><button class="pri">Connect</button><div style="color:var(--bad);font-size:12px;margin-top:8px">${esc(msg||'')}</div></form>`;
+  $('#cf').onsubmit=e=>{e.preventDefault();const v=$('#ci').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(v){code=v;connect()}};
+}
+const badCode=e=>e.message==='wrong code';
+async function connect(){
+  if(connecting)return;connecting=true;const c=code;
+  try{const ppl=await rpc('widget_people',{p_code:c});
+    try{localStorage.setItem('tw-code',c)}catch(e){}
+    $('#who').innerHTML='<option value="">Choose your name…</option>'+ppl.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+    $('#who').disabled=false;ready=true;$('#err').textContent='';draw();
+  }catch(e){if(badCode(e))askCode('That code is not right. Ask for the current one.');else $('#err').textContent='Cannot reach the server: '+e.message}
+  connecting=false;
+}
 function draw(){
+  if(!ready)return;
   const L=$('#list');
   if(!$('#who').value){L.innerHTML='<div class="empty">Choose your name above.</div>';return}
   L.innerHTML=tasks.length?tasks.map(t=>{
@@ -73,21 +93,22 @@ function draw(){
   paintClocks();
 }
 async function refresh(){
+  if(!ready){if(code)connect();return}
   const p=$('#who').value;if(!p||busy)return;
-  try{const d=await rpc('widget_tasks',{p});if($('#who').value!==p)return;tasks=d;fetchedAt=Date.now();$('#err').textContent='';draw()}
-  catch(e){$('#err').textContent='Offline or error: '+e.message}
+  try{const d=await rpc('widget_tasks',{p,p_code:code});if($('#who').value!==p)return;tasks=d;fetchedAt=Date.now();$('#err').textContent='';draw()}
+  catch(e){if(badCode(e))askCode('The studio code has changed.');else $('#err').textContent='Offline or error: '+e.message}
 }
 async function act(a,id){
   busy=true;
   try{
-    if(a==='start')await rpc('widget_start',{t:id});
-    else if(a==='pause')await rpc('widget_pause',{t:id});
+    if(a==='start')await rpc('widget_start',{t:id,p_code:code});
+    else if(a==='pause')await rpc('widget_pause',{t:id,p_code:code});
     else if(a==='done'){
-      const t=tasks.find(x=>x.id===id);await rpc('widget_complete',{t:id});
+      const t=tasks.find(x=>x.id===id);await rpc('widget_complete',{t:id,p_code:code});
       tasks=tasks.filter(x=>x.id!==id);draw();showUndo(id,t&&t.title);
     }
     $('#err').textContent='';
-  }catch(e){$('#err').textContent=e.message}
+  }catch(e){if(badCode(e))askCode('The studio code has changed.');else $('#err').textContent=e.message}
   busy=false;await refresh();
 }
 function showUndo(id,title){
@@ -96,14 +117,10 @@ function showUndo(id,title){
 }
 function hideUndo(){$('#undo').classList.remove('show');undoId=null}
 $('#ub').onclick=async()=>{const id=undoId;if(!id)return;hideUndo();
-  try{await rpc('widget_undo',{t:id})}catch(e){$('#err').textContent=e.message}await refresh()};
+  try{await rpc('widget_undo',{t:id,p_code:code})}catch(e){$('#err').textContent=e.message}await refresh()};
 $('#list').onclick=e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled){b.disabled=true;act(b.dataset.a,b.dataset.id)}};
 $('#who').onchange=()=>{tasks=[];hideUndo();draw();refresh()};
-(async()=>{
-  try{const ppl=await rpc('widget_people');
-    $('#who').insertAdjacentHTML('beforeend',ppl.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join(''));
-  }catch(e){$('#err').textContent='Cannot reach the server: '+e.message}
-})();
+if(code)connect();else askCode();
 if(window.widget){$('#hide').onclick=()=>widget.hide();$('#pin').onclick=()=>widget.togglePin();widget.onPinned(v=>$('#pin').classList.toggle('on',v))}
 else{$('#hide').style.display=$('#pin').style.display='none'}
 setInterval(paintClocks,1000);setInterval(refresh,3000);
