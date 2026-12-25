@@ -106,6 +106,7 @@ nav button.on{background:var(--ink);color:var(--bg)}
 .chev{color:var(--mut);transition:transform .25s}.grp.open .chev{transform:rotate(90deg)}
 .gb{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}.grp.open .gb{grid-template-rows:1fr}
 .gb>div{overflow:hidden;min-height:0}.grp.open .gb>div{padding:0 8px 2px}.grp .card{margin-bottom:8px}
+.pstat{font-size:11.5px;color:var(--mut);margin:0 0 4px}.pstat b{font-weight:400;color:var(--ink)}.okc{color:var(--ok)}
 .card.asg .hd{align-items:center}.card.asg .btns{margin-top:6px}
 .due{color:var(--mut)}.due.late{color:var(--bad)}
 #toast{pointer-events:none;visibility:hidden}#toast.show{transform:none;pointer-events:auto;visibility:visible}
@@ -250,6 +251,24 @@ const fmt=x=>String(+(+x).toFixed(2));
 const hm=x=>{const m=Math.round(x*60),h=Math.floor(m/60),r=m%60;return (h?h+'h ':'')+(r?r+'m':(h?'':'0m'))};
 const fd=h=>{const m=Math.round(h*60);if(h>0&&m===0)return '<1m';if(m===0)return '0m';const a=Math.floor(m/60),b=m%60;return (a?a+'h':'')+(a&&b?' ':'')+(b?b+'m':'')};
 const mins=h=>Math.round(h*60);
+/* project totals: work time, shifts (= sittings), calendar span, days worked, complete when every task is done */
+function projStats(ts){
+  const ids=new Set(ts.map(t=>t.id)),ss=sittings.filter(x=>ids.has(x.task_id));
+  const now=Date.now(),dk=d=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
+  let ms=0,first=null,last=null;const days=new Set();
+  ss.forEach(x=>{const a=new Date(x.started_at),b=x.ended_at?new Date(x.ended_at):new Date(now);
+    ms+=Math.max(0,b-a);if(!first||a<first)first=a;if(!last||b>last)last=b;
+    for(let d=new Date(a.getFullYear(),a.getMonth(),a.getDate());d<=b;d.setDate(d.getDate()+1))days.add(dk(d))});
+  const span=first?Math.round((new Date(last.getFullYear(),last.getMonth(),last.getDate())-new Date(first.getFullYear(),first.getMonth(),first.getDate()))/86400000)+1:0;
+  return {hours:ms/3600000,shifts:ss.length,first,last,days:days.size,span,complete:ts.length>0&&ts.every(t=>t.status==='done')};
+}
+function statLine(ts){
+  const p=projStats(ts);
+  if(!p.shifts)return `<div class="pstat">not started${p.complete?'':''}</div>`;
+  const dm=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  const range=dm(p.first)===dm(p.last)?dm(p.first):`${dm(p.first)} → ${dm(p.last)}`;
+  return `<div class="pstat"><b>${fd(p.hours)}</b> worked · <b>${p.shifts}</b> shift${p.shifts>1?'s':''} · ${range} (${p.span} day${p.span>1?'s':''}${p.days<p.span?`, worked ${p.days}`:''})${p.complete?' · <span class="okc">complete</span>':' · so far'}</div>`;
+}
 const has=v=>v!=null&&v!=='';
 const fail=r=>{if(r.error){alert(r.error.message);return true}return false};
 const T12=d=>d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true});
@@ -449,6 +468,7 @@ function groupHtml(key,name,ts){
   const open=grpOpen.has(key);
   return `<section class="grp${open?' open':''}" data-gk="${esc(key)}"><button class="gh" data-act="grp" data-gk="${esc(key)}" aria-expanded="${open}">
     <i class="dt" style="background:${dot}"></i><span class="gt"><b>${esc(name)}</b><span class="gs">${parts.join(' · ')}</span>
+    <span class="gs">${(()=>{const p=projStats(tasks.filter(t=>t.project_id===key));return p.shifts?`worked ${fd(p.hours)} · ${p.shifts} shift${p.shifts>1?'s':''} · ${p.days} day${p.days>1?'s':''}`:'not started'})()}</span>
     <span class="gs">${ppl.length?esc(ppl.join(', '))+(dls.length?' · ':''):''}${dls.length?`next deadline <span class="${late?'late':''}">${dueLabel(new Date(dls[0]).toISOString())}</span> · <b class="left" data-left="${new Date(dls[0]).toISOString()}">${leftTxt(new Date(dls[0]).toISOString())}</b>`:''}</span></span><span class="chev">▸</span></button>
     <div class="gb"><div>${ts.map(t=>t.status==='pending'?assignedCard(t):taskCard(t)).join('')}</div></div></section>`;
 }
@@ -911,6 +931,7 @@ function viewAnalyse(){
       return {id:c.id,n:g.length,name:c.name,taken:g.reduce((s,x)=>s+x.c.total,0),allot:g.reduce((s,x)=>s+(x.al||0),0),hasAl:g.some(x=>x.al!=null)}}).filter(r=>r.n);
     const total=rows.reduce((s,r)=>s+r.taken,0),mx=Math.max(0,...rows.map(r=>r.taken))||1;
     return `<div class="pb"><div class="ph"><span class="pn">${esc(title)}</span>${pid?`<span class="rs" data-act="ratep" data-id="${pid}">${starsHtml(rating)}</span>`:''}<span class="pt">${fd(total)}</span></div>
+      ${statLine(list.map(x=>x.t))}
       ${rows.map(r=>cline(r.name,r.taken/mx,r.hasAl&&mins(r.taken)>mins(r.allot)?'var(--bad)':null,`${fd(r.taken)} <b>${total>0?Math.round(r.taken/total*100):0}%</b>`,r.id?catCol(r.id):null)).join('')}</div>`;
   };
   const withTasks=[...projects].reverse().filter(p=>stat.some(x=>x.t.project_id===p.id));
@@ -996,7 +1017,7 @@ function viewProjects(){
   const list=[...projects].reverse().filter(p=>!projQ||p.name.toLowerCase().includes(projQ.toLowerCase()));
   $('#main').innerHTML=`<input id="pq" placeholder="Search projects" value="${esc(projQ)}" autocomplete="off" style="margin-bottom:6px">
   ${list.map(p=>`<div class="prj"><div class="a"><input data-pn="${p.id}" value="${esc(p.name)}"><button class="dg sm" data-pdel="${p.id}" aria-label="Delete">✕</button></div>
-    <div class="b"><select data-pcx="${p.id}">${Object.entries(CX).map(([a,b])=>`<option value="${a}" ${p.complexity===a?'selected':''}>${b}</option>`).join('')}</select>
+    ${statLine(tasks.filter(t=>t.project_id===p.id))}<div class="b"><select data-pcx="${p.id}">${Object.entries(CX).map(([a,b])=>`<option value="${a}" ${p.complexity===a?'selected':''}>${b}</option>`).join('')}</select>
     <span class="rs" data-act="ratep" data-id="${p.id}">${starsHtml(p.rating)}</span></div></div>`).join('')||'<div class="empty" style="padding:20px 0;text-align:center">No projects.</div>'}`;
   $('#pq').oninput=e=>{projQ=e.target.value;const pos=e.target.selectionStart;viewProjects();const n=$('#pq');n.focus();n.setSelectionRange(pos,pos)};
   document.querySelectorAll('[data-pn]').forEach(i=>i.onchange=async()=>{const v=i.value.trim();if(!v){i.value=pName(i.dataset.pn);return}
